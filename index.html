@@ -154,6 +154,35 @@ button:active{transform:scale(.97)}
 #sendBtn{display:inline-flex;align-items:center;gap:6px}
 #nextBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .credit{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);font-weight:600;letter-spacing:.02em}
+/* Gate page (rules, region, age check, captcha) */
+.gate-body{flex:1;overflow-y:auto;padding:16px 16px 28px}
+.gate-rules{list-style:none;margin:0;padding:4px 0;background:var(--card);border:1px solid var(--line);border-radius:18px}
+.gate-rules li{padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.gate-rules li:last-child{border-bottom:0}
+.gate-rules b{color:var(--accent)}
+.gate-note{color:var(--muted);font-size:13px;margin:12px 4px 18px}
+.gate-label{color:var(--muted);font-size:14px;margin:0 4px 8px}
+.opt{display:flex;align-items:center;gap:12px;padding:14px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;transition:border-color .2s ease}
+.opt:has(input:checked){border-color:var(--accent)}
+.opt input,.agree input{accent-color:var(--accent);width:18px;height:18px;flex:none}
+.opt span{display:flex;flex-direction:column}
+.opt small{color:var(--muted);font-size:13px}
+.agree{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin:6px 0 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:15px;cursor:pointer}
+.agree input{margin-top:3px}
+.cf-turnstile{display:flex;justify-content:center;margin:0 0 16px;min-height:65px}
+#gateStart{width:100%;padding:16px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:17px;transition:opacity .2s ease}
+#gateStart:disabled{opacity:.4;cursor:default}
+/* Terms and privacy text */
+.legal{flex:1;overflow-y:auto;padding:12px 20px 40px;line-height:1.65;font-size:15px}
+.legal h2{font-family:Fraunces,serif;font-weight:400;font-size:26px;margin:18px 0 8px}
+.legal h3{font-size:15px;font-weight:600;margin:16px 0 4px;color:var(--accent)}
+.legal p,.legal li{color:var(--muted);margin:0 0 6px}
+.legal ul{padding-left:18px;margin:4px 0 8px}
+.gate-body a,footer a,.agree a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.flink{font-weight:600}
+/* typing credit */
+.credit::after{content:"|";margin-left:2px;color:var(--accent);animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
 </style>
 </head>
 <body>
@@ -165,6 +194,7 @@ button:active{transform:scale(.97)}
       <h1>Talk to one random stranger.</h1>
       <p class="sub">Text only. No signup.</p>
       <p class="online" id="onlineLine"><span class="pulse"></span><b id="liveCount">—</b>&nbsp;people online now</p>
+      <p class="online" id="sitLine"><span class="pulse"></span><b id="sitCount">—</b>&nbsp;online in Sitakunda</p>
       <button class="cta" id="startBtn">Start chatting</button>
       <div class="zero"><span>Zero history</span></div>
       <ul class="checks">
@@ -174,7 +204,89 @@ button:active{transform:scale(.97)}
       </ul>
       <p class="fine">We keep no chat history: a chat is deleted as soon as you both leave it. Only a reported chat is kept, for safety review. Phone numbers, IDs and links are not allowed. You must be 18 or older to use this site.</p>
     </div>
-    <footer>Emergency: 999 · Kaan Pete Roi: 16263<br><span class="credit">Built by Forhad</span></footer>
+    <footer><a href="#terms" data-open="terms" class="flink">Terms and Privacy</a><br>Emergency: 999 · Kaan Pete Roi: 16263<br><span class="credit" data-text="Built by Forhad" aria-label="Built by Forhad"></span></footer>
+  </section>
+
+  <section id="gate" class="view">
+    <header class="chatbar">
+      <button class="back" id="gateBack" aria-label="Go back"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <div class="peer"><b>Before you start</b></div>
+    </header>
+    <div class="gate-body">
+      <ul class="gate-rules">
+        <li><b>18+ only.</b> If you are under 18, please leave.</li>
+        <li><b>Be respectful.</b> No harassment, threats or hate.</li>
+        <li><b>Keep it clean.</b> No sexual content, ever.</li>
+        <li><b>Stay private.</b> No phone numbers, links or social media IDs.</li>
+        <li><b>No spam or scams.</b> No selling, promoting or anything illegal.</li>
+        <li><b>Real people only.</b> No bots or AI chatting for you.</li>
+        <li><b>Report</b> anyone who breaks these rules.</li>
+      </ul>
+      <p class="gate-note">Chats are deleted when they end. Reported chats are kept for review.</p>
+
+      <p class="gate-label">Who do you want to meet?</p>
+      <label class="opt">
+        <input type="radio" name="region" value="sitakunda">
+        <span><b>Only Sitakunda</b><small>Sitakunda first. If no one is online there, Bangladesh.</small></span>
+      </label>
+      <label class="opt">
+        <input type="radio" name="region" value="bangladesh" checked>
+        <span><b>Bangladesh</b><small>Chat with people across Bangladesh</small></span>
+      </label>
+
+      <label class="agree">
+        <input type="checkbox" id="ageAgree">
+        <span>I am 18 or older and I agree to the <a href="#terms" data-open="terms">Terms</a> and <a href="#terms" data-open="terms">Privacy</a>.</span>
+      </label>
+
+      <div class="cf-turnstile" data-sitekey="YOUR-TURNSTILE-SITE-KEY" data-callback="onTurnstile" data-theme="dark"></div>
+
+      <button id="gateStart" type="button" disabled>Start chatting</button>
+    </div>
+  </section>
+
+  <section id="terms" class="view">
+    <header class="chatbar">
+      <button class="back" data-back="gate" aria-label="Go back"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <div class="peer"><b>Terms and Privacy</b></div>
+    </header>
+    <div class="legal">
+      <h2>Terms of use</h2>
+      <h3>1. Who can use stkstrangers</h3>
+      <p>You must be 18 or older. By starting a chat, you confirm that you are.</p>
+      <h3>2. How to behave</h3>
+      <ul>
+        <li>Be respectful. No harassment, threats, bullying or hate.</li>
+        <li>No sexual content, and do not ask for it.</li>
+        <li>No spam, selling, promotion, scams, or anything illegal.</li>
+        <li>No impersonation, and no bots or automated tools.</li>
+      </ul>
+      <h3>3. Your messages</h3>
+      <p>Chats are text only. You are responsible for what you write. Do not share personal details such as phone numbers, addresses, or social media IDs.</p>
+      <h3>4. Reports and blocks</h3>
+      <p>You can report or block anyone at any time. We may review reported chats and remove accounts that break these terms.</p>
+      <h3>5. No guarantee</h3>
+      <p>We cannot guarantee who you will meet, or that a match will always be found. The service is provided as it is.</p>
+      <h3>6. Changes and governing law</h3>
+      <p>We may update these terms. Continuing to use the site means you accept the updated terms. These terms are governed by the laws of Bangladesh.</p>
+
+      <h2>Privacy</h2>
+      <h3>What we collect</h3>
+      <ul>
+        <li>An anonymous account ID, created when you start chatting. No name, email or phone number is needed.</li>
+        <li>The region you picked (Sitakunda or Bangladesh).</li>
+        <li>Your messages, while a chat is open.</li>
+        <li>Reports you file.</li>
+      </ul>
+      <h3>How long we keep it</h3>
+      <p>Messages are deleted when a chat ends, unless the chat was reported. Reported chats are kept for safety review. Anonymous IDs are removed when they are no longer needed.</p>
+      <h3>Technical data</h3>
+      <p>Our hosting and database providers may keep standard technical logs, such as IP address and time of access, for security.</p>
+      <h3>Who sees your data</h3>
+      <p>Only the people you chat with see your messages during the chat. We may share information when the law requires it, or when needed to protect someone's safety.</p>
+      <h3>Contact</h3>
+      <p>For questions or to report a problem, write to: [your contact email]</p>
+    </div>
   </section>
 
   <section id="chat" class="view">
@@ -201,6 +313,30 @@ button:active{transform:scale(.97)}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script src="app.js"></script>
+<script>
+(function () {
+  var el = document.querySelector('.credit[data-text]');
+  if (!el) return;
+  var text = el.dataset.text;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = text;
+    return;
+  }
+  var i = 0, dir = 1;
+  function step() {
+    el.textContent = text.slice(0, i);
+    if (dir === 1) {
+      if (i < text.length) { i++; setTimeout(step, 110); }
+      else { dir = -1; setTimeout(step, 2200); }
+    } else {
+      if (i > 0) { i--; setTimeout(step, 60); }
+      else { dir = 1; setTimeout(step, 500); }
+    }
+  }
+  step();
+})();
+</script>
 </body>
 </html>
