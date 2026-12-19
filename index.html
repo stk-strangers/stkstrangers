@@ -226,6 +226,8 @@ button:active{transform:scale(.97)}
 .opt{background:linear-gradient(180deg,var(--card),var(--surface))}
 .opt:has(input:checked){box-shadow:0 0 0 1px var(--accent),0 10px 28px rgba(31,181,129,.15)}
 .agree{background:linear-gradient(180deg,var(--card),var(--surface))}
+/* typing title */
+.gate-title::after{content:"|";margin-left:2px;-webkit-text-fill-color:var(--accent);color:var(--accent);background:none;animation:blink 1s steps(2,start) infinite}
 </style>
 </head>
 <body>
@@ -256,7 +258,7 @@ button:active{transform:scale(.97)}
       <div class="peer"><b>stkstrangers</b></div>
     </header>
     <div class="gate-body">
-      <h1 class="gate-title">Before you start</h1>
+      <h1 class="gate-title" data-text="Before you start"></h1>
       <ul class="gate-rules">
         <li><b>18+ only.</b> If you are under 18, please leave.</li>
         <li><b>Be respectful.</b> No harassment, threats or hate.</li>
@@ -569,21 +571,12 @@ async function waitForMatch() {
 
 // ---------- Chat ----------
 async function enterChat(id) {
-  if (chatId === id) return;          // already in this chat
+  if (chatId === id) return;
   dropChannel();
   chatId = id;
-
-  const { data: row, error } = await sb.from("chats")
-    .select("user_a,user_b,ended_at").eq("id", id).single();
-  if (error || !row || row.ended_at) {
-    chatId = null;
-    setStatus("Chat ended");
-    sys("That chat has ended. Tap \"Next stranger\" to find someone new.");
-    return;
-  }
-
-  other = row.user_a === me ? row.user_b : row.user_a;
   clearTimeout(fallbackTimer);
+
+  // open the chat right away; do not wait for the server to answer first
   setStatus("Connected");
   if (fellBack) sys("Sitakunda-te ekhon keu nei, tai Bangladesh theke match korlam.");
   sys("Connected. Have a good chat.");
@@ -603,6 +596,17 @@ async function enterChat(id) {
       } else if (status === "SUBSCRIBED" && chatId === id) {
         setStatus("Connected");
       }
+    });
+
+  // chat details (who the stranger is, is it still open) load in the background
+  sb.from("chats").select("user_a,user_b,ended_at").eq("id", id).single()
+    .then(({ data: row, error }) => {
+      if (chatId !== id) return;
+      if (error || !row || row.ended_at) {
+        leaveLocal("That chat has ended. Tap \"Next stranger\" to find someone new.");
+        return;
+      }
+      other = row.user_a === me ? row.user_b : row.user_a;
     });
 }
 
@@ -726,25 +730,47 @@ init();
 </script>
 <script>
 (function () {
-  var el = document.querySelector('.credit[data-text]');
-  if (!el) return;
-  var text = el.dataset.text;
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    el.textContent = text;
-    return;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // type a line out, hold, erase, repeat
+  function typeLoop(el) {
+    var text = el.dataset.text;
+    if (reduce) { el.textContent = text; return; }
+    var i = 0, dir = 1;
+    (function step() {
+      el.textContent = text.slice(0, i);
+      if (dir === 1) {
+        if (i < text.length) { i++; setTimeout(step, 90); }
+        else { dir = -1; setTimeout(step, 2400); }
+      } else {
+        if (i > 0) { i--; setTimeout(step, 45); }
+        else { dir = 1; setTimeout(step, 550); }
+      }
+    })();
   }
-  var i = 0, dir = 1;
-  function step() {
-    el.textContent = text.slice(0, i);
-    if (dir === 1) {
-      if (i < text.length) { i++; setTimeout(step, 110); }
-      else { dir = -1; setTimeout(step, 2200); }
-    } else {
-      if (i > 0) { i--; setTimeout(step, 60); }
-      else { dir = 1; setTimeout(step, 500); }
-    }
+  document.querySelectorAll('[data-text]').forEach(typeLoop);
+
+  // keep the chat screen the height of the visible area, so the keyboard never hides the box
+  var app = document.querySelector('.app');
+  function fit() {
+    var h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    app.style.height = h + 'px';
+    window.scrollTo(0, 0);
   }
-  step();
+  if (window.visualViewport) {
+    visualViewport.addEventListener('resize', fit);
+    visualViewport.addEventListener('scroll', fit);
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  // when the box is tapped, scroll the latest message into view above the keyboard
+  document.getElementById('input').addEventListener('focus', function () {
+    setTimeout(function () {
+      document.getElementById('log').scrollTop = 1e9;
+      fit();
+    }, 300);
+  });
 })();
 </script>
 </body>
