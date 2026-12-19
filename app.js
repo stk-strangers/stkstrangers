@@ -9,6 +9,11 @@ const CONFIGURED = !SUPABASE_URL.includes("YOUR-PROJECT") && !SUPABASE_ANON_KEY.
 
 const $ = id => document.getElementById(id);
 
+// Captcha is on only after you paste a Turnstile site key into index.html (data-sitekey)
+const CAPTCHA_ENABLED = !(document.querySelector(".cf-turnstile")?.dataset.sitekey || "YOUR").includes("YOUR");
+let captchaToken = null;
+window.onTurnstile = token => { captchaToken = token; updateGate(); };
+
 // Blocks phone numbers, IDs, links and social handles
 const BLOCKED = /(\+?88\s?0?1\d{9})|(\b\d{7,}\b)|@|https?:|www\.|\.com|\.bd\b|wa\.me|t\.me|fb\.com|facebook|instagram|insta|snapchat|telegram|whatsapp|imo|messenger|my id|number|address|phone/i;
 
@@ -18,6 +23,8 @@ let chatId = null;    // current chat id
 let other = null;     // the stranger's user id
 let channel = null;   // current realtime channel
 let busy = false;
+let fallbackTimer = null;   // Sitakunda -> Bangladesh fallback timer
+let fellBack = false;      // true when a Sitakunda pick was matched with Bangladesh
 const DEMO = !CONFIGURED || !window.supabase;  // preview mode until Supabase is set up     // prevents double taps while searching
 
 // ---------- UI helpers ----------
@@ -82,6 +89,7 @@ function demoReply() {
 async function init() {
   if (DEMO) {
     $("onlineLine").hidden = true;
+    $("sitLine").hidden = true;
     $("startBtn").disabled = false;
     $("startBtn").textContent = "Start chatting";
     return;
@@ -110,10 +118,11 @@ function startPresence() {
   if (DEMO || !sb || !me) return;
   lobby = sb.channel("lobby", { config: { presence: { key: me } } });
   lobby.on("presence", { event: "sync" }, () => {
-    const n = Object.keys(lobby.presenceState()).length;
-    $("liveCount").textContent = n.toLocaleString("en-US");
+    const all = Object.values(lobby.presenceState()).flat();
+    $("liveCount").textContent = all.length.toLocaleString("en-US");
+    $("sitCount").textContent = all.filter(m => m.region === "sitakunda").length.toLocaleString("en-US");
   }).subscribe(async status => {
-    if (status === "SUBSCRIBED") await lobby.track({ at: Date.now() });
+    if (status === "SUBSCRIBED") await lobby.track({ at: Date.now(), region: getRegion() });
   });
 }
 
@@ -138,6 +147,8 @@ function sendTyping() {
 async function findStranger() {
   if (DEMO) { demoFind(); return; }
   if (busy || !me) return;
+  clearTimeout(fallbackTimer);
+  fellBack = false;
   busy = true;
   setBusy(true);
   try {
@@ -147,7 +158,7 @@ async function findStranger() {
     setStatus("Searching…");
     sys("Looking for a stranger…");
 
-    const { data, error } = await sb.rpc("match_me");
+    const { data, error } = await sb.rpc("match_me", { p_region: getRegion() });
     if (error) throw error;
 
     if (data) await enterChat(data);
@@ -160,6 +171,15 @@ async function findStranger() {
     busy = false;
     setBusy(false);
   }
+}
+
+async function sitakundaFallback() {
+  if (chatId || !me) return;                     // already matched
+  const { data, error } = await sb.rpc("match_me", { p_region: "bangladesh" });
+  if (error || chatId) return;
+  fellBack = true;
+  if (data) await enterChat(data);
+  else sys("Sitakunda-te ekhon keu nei. Bangladesh theke khuja hochhe…");
 }
 
 async function waitForMatch() {
@@ -179,6 +199,9 @@ async function waitForMatch() {
     .or(`user_a.eq.${me},user_b.eq.${me}`)
     .limit(1);
   if (data && data.length) await enterChat(data[0].id);
+  if (!chatId && getRegion() === "sitakunda") {
+    fallbackTimer = setTimeout(sitakundaFallback, 20000);
+  }
 }
 
 // ---------- Chat ----------
@@ -197,7 +220,9 @@ async function enterChat(id) {
   }
 
   other = row.user_a === me ? row.user_b : row.user_a;
+  clearTimeout(fallbackTimer);
   setStatus("Connected");
+  if (fellBack) sys("Sitakunda-te ekhon keu nei, tai Bangladesh theke match korlam.");
   sys("Connected. Have a good chat.");
   setChatEnabled(true);
 
@@ -260,13 +285,40 @@ async function endCurrentChat(report = false) {
   leaveLocal(report ? "Report sent. Thanks, we'll review it." : "Chat ended.");
 }
 
-// ---------- Buttons ----------
-$("startBtn").onclick = async () => {
+// ---------- Gate: rules, region, age check, captcha ----------
+function getRegion() {
+  const c = document.querySelector('input[name="region"]:checked');
+  return c ? c.value : "bangladesh";
+}
+function updateGate() {
+  const ok = $("ageAgree").checked && (!CAPTCHA_ENABLED || !!captchaToken);
+  $("gateStart").disabled = !ok;
+}
+$("ageAgree").addEventListener("change", updateGate);
+document.querySelectorAll('input[name="region"]').forEach(r => r.addEventListener("change", updateGate));
+$("gateBack").onclick = () => showView("home");
+$("gateStart").onclick = async () => {
+  if (lobby) lobby.track({ at: Date.now(), region: getRegion() });
+  // a captcha token works once; ask for a fresh one next time
+  captchaToken = null;
+  if (window.turnstile) { try { turnstile.reset(); } catch (e) {} }
+  updateGate();
   showView("chat");
   await findStranger();
 };
+updateGate();
+
+// ---------- Open / back between screens (terms, gate, home) ----------
+document.querySelectorAll("[data-open]").forEach(el =>
+  el.addEventListener("click", e => { e.preventDefault(); showView(el.dataset.open); }));
+document.querySelectorAll("[data-back]").forEach(el =>
+  el.addEventListener("click", () => showView(el.dataset.back)));
+
+// ---------- Buttons ----------
+$("startBtn").onclick = () => showView("gate");
 
 $("backBtn").onclick = async () => {
+  clearTimeout(fallbackTimer);
   if (chatId) await endCurrentChat(false);
   if (me && sb) await sb.from("queue").delete().eq("user_id", me);  // leave the queue
   dropChannel();
