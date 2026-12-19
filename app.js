@@ -81,6 +81,7 @@ function demoReply() {
 // ---------- Setup ----------
 async function init() {
   if (DEMO) {
+    $("onlineLine").hidden = true;
     $("startBtn").disabled = false;
     $("startBtn").textContent = "Start chatting";
     return;
@@ -95,11 +96,42 @@ async function init() {
     const { data: u } = await sb.auth.getUser();
     me = u.user.id;
     $("startBtn").disabled = false;
+    startPresence();
   } catch (e) {
     console.error(e);
     $("startBtn").disabled = true;
     $("startBtn").textContent = "Try again later";
   }
+}
+
+// ---------- Online count (Supabase Presence) ----------
+let lobby = null;
+function startPresence() {
+  if (DEMO || !sb || !me) return;
+  lobby = sb.channel("lobby", { config: { presence: { key: me } } });
+  lobby.on("presence", { event: "sync" }, () => {
+    const n = Object.keys(lobby.presenceState()).length;
+    $("liveCount").textContent = n.toLocaleString("en-US");
+  }).subscribe(async status => {
+    if (status === "SUBSCRIBED") await lobby.track({ at: Date.now() });
+  });
+}
+
+// ---------- Typing indicator ----------
+let lastTyping = 0;
+let typingReset = null;
+function showTyping() {
+  if (!chatId) return;
+  setStatus("Typing…");
+  clearTimeout(typingReset);
+  typingReset = setTimeout(() => { if (chatId) setStatus("Connected"); }, 2000);
+}
+function sendTyping() {
+  if (DEMO || !channel || !chatId) return;
+  const now = Date.now();
+  if (now - lastTyping < 1500) return;
+  lastTyping = now;
+  channel.send({ type: "broadcast", event: "typing" });
 }
 
 // ---------- Matching ----------
@@ -176,6 +208,7 @@ async function enterChat(id) {
     .on("postgres_changes",
       { event: "UPDATE", schema: "public", table: "chats", filter: `id=eq.${id}` },
       p => { if (p.new.ended_at) leaveLocal("The stranger has left the chat."); })
+    .on("broadcast", { event: "typing" }, () => showTyping())
     .subscribe(status => {
       if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
         setStatus("Reconnecting…");
@@ -268,5 +301,7 @@ $("composer").onsubmit = e => {
 window.addEventListener("pagehide", () => {
   if (chatId && sb) sb.rpc("end_chat", { p_chat: chatId, p_report: false });
 });
+
+$("input").addEventListener("input", sendTyping);
 
 init();
