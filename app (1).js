@@ -3,8 +3,8 @@
 // Fill in your own values from Supabase > Project Settings > API.
 // The anon key is meant to be public; the database rules (RLS) protect the data.
 
-const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
-const SUPABASE_ANON_KEY = "YOUR-ANON-KEY";
+const SUPABASE_URL = "https://fwnpuwrdsxqcslihtxgi.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_7W9PWQ4wl2zxV_Gct9yhSg_L8RYSgd-";
 const CONFIGURED = !SUPABASE_URL.includes("YOUR-PROJECT") && !SUPABASE_ANON_KEY.includes("YOUR-");
 
 const $ = id => document.getElementById(id);
