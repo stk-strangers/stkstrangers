@@ -13,6 +13,7 @@ const $ = id => document.getElementById(id);
 const CAPTCHA_ENABLED = !(document.querySelector(".cf-turnstile")?.dataset.sitekey || "YOUR").includes("YOUR");
 let captchaToken = null;
 window.onTurnstile = token => { captchaToken = token; updateGate(); };
+if (!CAPTCHA_ENABLED) document.querySelector(".cf-turnstile")?.remove();
 
 // Blocks phone numbers, IDs, links and social handles
 const BLOCKED = /(\+?88\s?0?1\d{9})|(\b\d{7,}\b)|@|https?:|www\.|\.com|\.bd\b|wa\.me|t\.me|fb\.com|facebook|instagram|insta|snapchat|telegram|whatsapp|imo|messenger|my id|number|address|phone/i;
@@ -299,6 +300,64 @@ document.querySelectorAll('input[name="region"]').forEach(r => r.addEventListene
 $("gateBack").onclick = () => showView("home");
 $("gateStart").onclick = async () => {
   if (lobby) lobby.track({ at: Date.now(), region: getRegion() });
+  // a captcha token works once; ask for a fresh one next time
+  captchaToken = null;
+  if (window.turnstile) { try { turnstile.reset(); } catch (e) {} }
+  updateGate();
+  showView("chat");
+  await findStranger();
+};
+updateGate();
+
+// ---------- Open / back between screens (terms, gate, home) ----------
+document.querySelectorAll("[data-open]").forEach(el =>
+  el.addEventListener("click", e => { e.preventDefault(); showView(el.dataset.open); }));
+document.querySelectorAll("[data-back]").forEach(el =>
+  el.addEventListener("click", () => showView(el.dataset.back)));
+
+// ---------- Buttons ----------
+$("startBtn").onclick = () => showView("gate");
+
+$("backBtn").onclick = async () => {
+  clearTimeout(fallbackTimer);
+  if (chatId) await endCurrentChat(false);
+  if (me && sb) await sb.from("queue").delete().eq("user_id", me);  // leave the queue
+  dropChannel();
+  $("log").innerHTML = "";
+  showView("home");
+};
+
+$("nextBtn").onclick = async () => {
+  if (busy) return;
+  if (chatId) await endCurrentChat(false);
+  await findStranger();
+};
+
+$("reportBtn").onclick = () => {
+  if (chatId) endCurrentChat(true);
+};
+
+$("blockBtn").onclick = async () => {
+  const blocked = other;   // capture before the chat is cleared
+  if (blocked && sb) await sb.from("blocks").insert({ blocker: me, blocked });
+  if (chatId) await endCurrentChat(false);
+  sys("This stranger has been blocked. Tap \"Next stranger\" to continue.");
+};
+
+$("composer").onsubmit = e => {
+  e.preventDefault();
+  const text = $("input").value.trim();
+  if (text) sendMessage(text);
+};
+
+// Best effort: if the tab is closed, tell the stranger the chat ended
+window.addEventListener("pagehide", () => {
+  if (chatId && sb) sb.rpc("end_chat", { p_chat: chatId, p_report: false });
+});
+
+$("input").addEventListener("input", sendTyping);
+
+init();egion: getRegion() });
   // a captcha token works once; ask for a fresh one next time
   captchaToken = null;
   if (window.turnstile) { try { turnstile.reset(); } catch (e) {} }
