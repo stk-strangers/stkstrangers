@@ -266,6 +266,9 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
 .composer input{flex:1;min-width:0;height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
 .composer .send-btn{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;min-width:0}
 .composer .send-btn:disabled{opacity:.4}
+/* area badge */
+.area-badge{display:inline-block;align-self:flex-start;margin-top:2px;padding:1px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--surface-2);color:var(--accent);border:1px solid var(--line)}
+.area-badge[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -343,12 +346,12 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
       <button class="icon-btn" id="backBtn" type="button" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
       <div class="chathead-text">
         <b data-i18n="chatTitle">Chatting with a stranger</b>
+        <span id="areaBadge" class="area-badge" hidden></span>
         <small><span id="chatOnline">—</span> <span data-i18n="headOnline">online</span> · <span id="status" data-i18n="searching">Searching…</span></small>
       </div>
       <button class="icon-btn" id="menuBtn" type="button" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
       <div class="menu" id="menu" hidden>
-        <button id="reportBtn" type="button"><span data-i18n="report">Report</span></button>
-        <button id="blockBtn" class="danger" type="button"><span data-i18n="block">Block</span></button>
+        <button id="leaveBtn" type="button"><span data-i18n="leave">Leave chat</span></button>
       </div>
     </header>
     <div class="conn-pill" id="connPill" hidden data-i18n="connLost">Connection lost. Reconnecting...</div>
@@ -369,19 +372,31 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
 
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script>
-// stkstrangers client.
-// Load order in index.html: supabase-js first, then this file.
-// Fill in your own values from Supabase > Project Settings > API.
-// The anon key is meant to be public; the database rules (RLS) protect the data.
-
-const SUPABASE_URL = "https://fwnpuwrdsxqcslihtxgi.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_7W9PWQ4wl2zxV_Gct9yhSg_L8RYSgd-";
-const CONFIGURED = !SUPABASE_URL.includes("YOUR-PROJECT") && !SUPABASE_ANON_KEY.includes("YOUR-");
-
+// stkstrangers client (WebSocket on Cloudflare Workers)
+// Replace <subdomain> with your workers.dev subdomain after deploying.
+const WS_BASE = "wss://calm-surf-feb9stranger-chat.hossen3433.workers.dev";
+const HTTP_BASE = WS_BASE.replace("wss://", "https://");
 const $ = id => document.getElementById(id);
+
+// blocks phone numbers, IDs, links and social handles (the server checks too)
+const BLOCKED = /(\+?88\s?0?1\d{9})|(\b\d{7,}\b)|@|https?:|www\.|\.com|\.bd\b|wa\.me|t\.me|facebook|instagram|insta|snapchat|telegram|whatsapp|imo|messenger/i;
+
+// anonymous id that stays on this device
+let uid = localStorage.getItem("uid");
+if (!uid || !/^[A-Za-z0-9-]{8,64}$/.test(uid)) {
+  uid = crypto.randomUUID();
+  localStorage.setItem("uid", uid);
+}
+
+let mws = null;            // matchmaking socket
+let rws = null;            // chat room socket
+let searchArea = "bangladesh";
+let lastIncomingId = 0;
+let replyTarget = null;
+let lastTyping = 0;
+let typingReset = null;
 
 // ---------- Language (Bangla by default, English on request) ----------
 const T = {
@@ -589,6 +604,18 @@ Object.assign(T.bn, {
   connLost: `সংযোগ বিচ্ছিন্ন। আবার যুক্ত হচ্ছে...`, replyingTo: `উত্তর দিচ্ছেন`,
   seen: `দেখা হয়েছে`, nextShort: `পরের জন`
 });
+Object.assign(T.en, {
+  leave: `Leave chat`, badgeSit: `Sitakund match`, badgeBd: `Bangladesh match`,
+  fellBackBd: `No one from Bangladesh online right now, so we matched you with Sitakunda.`,
+  fallbackSearchBd: `No one from Bangladesh right now. Searching Sitakunda…`,
+  skipped: `Looking for someone new…`
+});
+Object.assign(T.bn, {
+  leave: `চ্যাট ছাড়ুন`, badgeSit: `সীতাকুণ্ড ম্যাচ`, badgeBd: `বাংলাদেশ ম্যাচ`,
+  fellBackBd: `বাংলাদেশে এখন কেউ নেই, তাই সীতাকুণ্ড থেকে যুক্ত করা হয়েছে।`,
+  fallbackSearchBd: `বাংলাদেশে এখন কেউ নেই। সীতাকুণ্ডে খোঁজা হচ্ছে…`,
+  skipped: `নতুন কারও খোঁজা হচ্ছে…`
+});
 let LANG = localStorage.getItem("lang") === "en" ? "en" : "bn";
 function t(k) { return (T[LANG] && T[LANG][k]) || T.en[k] || k; }
 function applyLang() {
@@ -605,29 +632,30 @@ function applyLang() {
   };
 }
 applyLang();
-
-
-// Captcha is on only after you paste a Turnstile site key into index.html (data-sitekey)
+// ---------- Captcha and region (same as before) ----------
 const CAPTCHA_ENABLED = !(document.querySelector(".cf-turnstile")?.dataset.sitekey || "YOUR").includes("YOUR");
 let captchaToken = null;
 window.onTurnstile = token => { captchaToken = token; updateGate(); };
 if (!CAPTCHA_ENABLED) document.querySelector(".cf-turnstile")?.remove();
+function getRegion() {
+  const c = document.querySelector('input[name="region"]:checked');
+  return c ? c.value : "bangladesh";
+}
+function updateGate() {
+  $("gateStart").disabled = !($("ageAgree").checked && (!CAPTCHA_ENABLED || !!captchaToken));
+}
+$("ageAgree").addEventListener("change", updateGate);
+document.querySelectorAll('input[name="region"]').forEach(r => r.addEventListener("change", updateGate));
+updateGate();
 
-// Blocks phone numbers, IDs, links and social handles
-const BLOCKED = /(\+?88\s?0?1\d{9})|(\b\d{7,}\b)|@|https?:|www\.|\.com|\.bd\b|wa\.me|t\.me|fb\.com|facebook|instagram|insta|snapchat|telegram|whatsapp|imo|messenger|my id|number|address|phone/i;
+// ---------- Screens and small helpers ----------
+function showView(id) { document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === id)); }
+function inChat() { return $("chat").classList.contains("active"); }
+document.querySelectorAll("[data-open]").forEach(el =>
+  el.addEventListener("click", e => { e.preventDefault(); showView(el.dataset.open); }));
+document.querySelectorAll("[data-back]").forEach(el =>
+  el.addEventListener("click", () => showView(el.dataset.back)));
 
-let sb = null;        // Supabase client
-let me = null;        // my user id
-let chatId = null;    // current chat id
-let other = null;     // the stranger's user id
-let channel = null;   // current realtime channel
-let busy = false;
-let fallbackTimer = null;
-let pollTimer = null;     // checks for a match every few seconds, in case a live update is missed   // Sitakunda -> Bangladesh fallback timer
-let fellBack = false;      // true when a Sitakunda pick was matched with Bangladesh
-const DEMO = !CONFIGURED || !window.supabase;  // preview mode until Supabase is set up     // prevents double taps while searching
-
-// ---------- UI helpers ----------
 function addLine(text, cls, opts) {
   opts = opts || {};
   const d = document.createElement("div");
@@ -659,10 +687,36 @@ function addLine(text, cls, opts) {
   return d;
 }
 const sys = t => addLine(t, "sys");
+function setStatus(x) { $("status").textContent = x; }
+function setChatEnabled(on) {
+  $("input").disabled = !on;
+  $("sendBtn").disabled = !on;
+  if (on) $("input").focus();
+}
+function setBadge(area) {
+  const b = $("areaBadge");
+  if (!area) { b.hidden = true; return; }
+  b.hidden = false;
+  b.textContent = area === "sitakund" ? t("badgeSit") : t("badgeBd");
+}
+function setConnPill(on) { $("connPill").hidden = !on; }
+function sendJson(sock, obj) { if (sock && sock.readyState === 1) sock.send(JSON.stringify(obj)); }
+
+function setTick(b, state) {
+  const tk = b.querySelector(".tick");
+  if (!tk) return;
+  tk.classList.toggle("seen", state === "seen");
+  tk.textContent = state === "seen" ? t("seen") : state === "delivered" ? "✓✓" : state === "sent" ? "✓" : "·";
+}
+function markTicks(ids, state) {
+  (ids || []).forEach(id => {
+    const b = document.querySelector('.msg.me[data-id="' + id + '"]');
+    if (b) setTick(b, state);
+  });
+}
 
 // ---------- Reply ----------
-let replyTarget = null;
-let swipeEl = null, sx = 0, sy = 0;
+function clearReply() { replyTarget = null; $("replyBar").hidden = true; }
 function setReply(bubble) {
   if (!bubble || !bubble.dataset.body) return;
   replyTarget = { id: bubble.dataset.id ? Number(bubble.dataset.id) : null, body: bubble.dataset.body };
@@ -670,15 +724,9 @@ function setReply(bubble) {
   $("replyBar").hidden = false;
   $("input").focus();
 }
-function clearReply() {
-  replyTarget = null;
-  $("replyBar").hidden = true;
-}
 $("replyClose").onclick = clearReply;
-$("log").addEventListener("click", e => {
-  const b = e.target.closest(".msg");
-  if (b) setReply(b);
-});
+$("log").addEventListener("click", e => { const b = e.target.closest(".msg"); if (b) setReply(b); });
+let swipeEl = null, sx = 0, sy = 0;
 $("log").addEventListener("touchstart", e => {
   swipeEl = e.target.closest(".msg");
   sx = e.touches[0].clientX;
@@ -692,387 +740,201 @@ $("log").addEventListener("touchend", e => {
   swipeEl = null;
 }, { passive: true });
 
-// ---------- Read receipts: sent / delivered / seen ----------
-function setTick(b, state) {
-  const tk = b.querySelector(".tick");
-  if (!tk) return;
-  tk.classList.toggle("seen", state === "seen");
-  tk.textContent = state === "seen" ? t("seen") : state === "delivered" ? "✓✓" : state === "sent" ? "✓" : "·";
-}
-function applyTick(row) {
-  if (row.sender !== me) return;
-  const b = document.querySelector('.msg.me[data-id="' + row.id + '"]');
-  if (!b) return;
-  setTick(b, row.seen_at ? "seen" : row.delivered_at ? "delivered" : "sent");
-}
-function markRead() {
-  if (DEMO || !sb || !chatId) return;
-  const visible = !document.hidden && $("chat").classList.contains("active");
-  sb.rpc("mark_read", { p_chat: chatId, p_seen: visible }).then(() => {}, () => {});
-}
-document.addEventListener("visibilitychange", () => { if (!document.hidden) markRead(); });
-
-// ---------- Menu (Report / Block) ----------
+// ---------- Menu ----------
 $("menuBtn").onclick = e => { e.stopPropagation(); $("menu").hidden = !$("menu").hidden; };
 document.addEventListener("click", () => { $("menu").hidden = true; });
-const setStatus = t => { $("status").textContent = t; };
-function setChatEnabled(on) {
-  $("input").disabled = !on;
-  $("sendBtn").disabled = !on;
-  if (on) $("input").focus();
-}
-function setBusy(on) {
-  $("startBtn").disabled = on;
-  $("nextBtn").disabled = on;
-}
-function showView(id) {
-  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === id));
-}
 
-// ---------- Demo mode (when Supabase is not set up yet) ----------
-const DEMO_REPLIES = [
-  "Hey! How are you doing?",
-  "Pretty nice weather today, right?",
-  "What do you like talking about?",
-  "I'm a bit tired today. How was your day?",
-  "What's your favourite food?",
-  "Do you like music? What kind?",
-  "Alright, go ahead, I'm listening."
-];
-
-function demoFind() {
-  if (busy) return;
-  busy = true;
-  setBusy(true);
-  $("log").innerHTML = "";
-  setChatEnabled(false);
-  setStatus(t("searching"));
-  sys(t("looking"));
-  setTimeout(() => {
-    chatId = "demo";
-    setStatus(t("connected"));
-    sys(t("connectedMsg"));
-    setChatEnabled(true);
-    busy = false;
-    setBusy(false);
-  }, 1500 + Math.random() * 1500);
-}
-
-function demoReply() {
-  setTimeout(() => {
-    if (chatId) addLine(DEMO_REPLIES[Math.floor(Math.random() * DEMO_REPLIES.length)], "msg them");
-  }, 1200 + Math.random() * 1800);
-}
-
-// ---------- Setup ----------
-async function init() {
-  if (DEMO) {
-    $("onlineLine").hidden = true;
-    $("sitLine").hidden = true;
-    $("startBtn").disabled = false;
-    $("startBtn").textContent = "Start chatting";
-    return;
-  }
-  try {
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const { data: s } = await sb.auth.getSession();
-    if (!s.session) {
-      const { error } = await sb.auth.signInAnonymously();
-      if (error) throw error;
-    }
-    const { data: u } = await sb.auth.getUser();
-    me = u.user.id;
-    $("startBtn").disabled = false;
-    startPresence();
-  } catch (e) {
-    console.error(e);
-    $("startBtn").disabled = true;
-    $("startBtn").textContent = "Error: " + ((e && e.message) || e);
-  }
-}
-
-// ---------- Online count (Supabase Presence) ----------
-let lobby = null;
-function startPresence() {
-  if (DEMO || !sb || !me) return;
-  lobby = sb.channel("lobby", { config: { presence: { key: me } } });
-  lobby.on("presence", { event: "sync" }, () => {
-    const all = Object.values(lobby.presenceState()).flat();
-    $("liveCount").textContent = all.length.toLocaleString("en-US");
-    $("sitCount").textContent = all.filter(m => m.region === "sitakunda").length.toLocaleString("en-US");
-    $("chatOnline").textContent = all.length.toLocaleString("en-US");
-  }).subscribe(async status => {
-    if (status === "SUBSCRIBED") await lobby.track({ at: Date.now(), region: getRegion() });
-  });
-}
-
-// ---------- Typing indicator ----------
-let lastTyping = 0;
-let typingReset = null;
+// ---------- Typing and seen ----------
 function showTyping() {
-  if (!chatId) return;
+  if (!inChat()) return;
   setStatus(t("typing"));
   clearTimeout(typingReset);
-  typingReset = setTimeout(() => { if (chatId) setStatus(t("connected")); }, 2000);
+  typingReset = setTimeout(() => setStatus(t("connected")), 2000);
 }
-function sendTyping() {
-  if (DEMO || !channel || !chatId) return;
+$("input").addEventListener("input", () => {
   const now = Date.now();
-  if (now - lastTyping < 1500) return;
-  lastTyping = now;
-  channel.send({ type: "broadcast", event: "typing" });
-}
-
-// ---------- Matching ----------
-async function findStranger() {
-  if (DEMO) { demoFind(); return; }
-  if (busy || !me) return;
-  clearTimeout(fallbackTimer);
-  clearInterval(pollTimer);
-  fellBack = false;
-  busy = true;
-  setBusy(true);
-  try {
-    dropChannel();
-    setChatEnabled(false);
-    $("log").innerHTML = "";
-    setStatus(t("searching"));
-    sys(t("looking"));
-
-    const { data, error } = await sb.rpc("match_me", { p_region: getRegion() });
-    if (error) throw error;
-
-    if (data) await enterChat(data);
-    else await waitForMatch();
-  } catch (e) {
-    console.error(e);
-    setStatus(t("notConnected"));
-    sys("Error: " + ((e && e.message) || e));
-  } finally {
-    busy = false;
-    setBusy(false);
+  if (now - lastTyping > 1500) {
+    lastTyping = now;
+    sendJson(rws, { t: "typing" });
   }
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && rws && lastIncomingId) sendJson(rws, { t: "seen", upTo: lastIncomingId });
+});
+
+// ---------- Matching (matchmaker socket) ----------
+function closeMatch() {
+  if (mws) { const ws = mws; mws = null; try { ws.close(1000, "matched"); } catch (e) {} }
+}
+function closeRoom() {
+  if (rws) { const ws = rws; rws = null; try { ws.close(1000, "bye"); } catch (e) {} }
 }
 
-async function pollMatch() {
-  if (chatId || !me) return;
-  const { data } = await sb.from("chats").select("id")
-    .is("ended_at", null)
-    .or(`user_a.eq.${me},user_b.eq.${me}`)
-    .limit(1);
-  if (data && data.length) return enterChat(data[0].id);
-  const { data: cid, error } = await sb.rpc("match_me", { p_region: getRegion() });
-  if (!error && cid && !chatId) enterChat(cid);
-}
-
-async function sitakundaFallback() {
-  if (chatId || !me) return;                     // already matched
-  const { data, error } = await sb.rpc("match_me", { p_region: "bangladesh" });
-  if (error || chatId) return;
-  fellBack = true;
-  if (data) await enterChat(data);
-  else sys(t("fallbackSearch"));
-}
-
-async function waitForMatch() {
-  dropChannel();
-  channel = sb.channel("match-" + me)
-    .on("postgres_changes",
-      { event: "INSERT", schema: "public", table: "chats", filter: `user_a=eq.${me}` },
-      p => enterChat(p.new.id))
-    .on("postgres_changes",
-      { event: "INSERT", schema: "public", table: "chats", filter: `user_b=eq.${me}` },
-      p => enterChat(p.new.id))
-    .subscribe();
-
-  // Catch a match that happened while the listener was starting up
-  const { data } = await sb.from("chats").select("id")
-    .is("ended_at", null)
-    .or(`user_a.eq.${me},user_b.eq.${me}`)
-    .limit(1);
-  if (data && data.length) await enterChat(data[0].id);
-  clearInterval(pollTimer);
-  pollTimer = setInterval(pollMatch, 3000);
-  if (!chatId && getRegion() === "sitakunda") {
-    fallbackTimer = setTimeout(sitakundaFallback, 0);   // no Sitakunda user right now: match Bangladesh at once
-  }
-}
-
-// ---------- Chat ----------
-async function enterChat(id) {
-  if (chatId === id) return;
-  dropChannel();
-  chatId = id;
-  clearTimeout(fallbackTimer);
-  clearInterval(pollTimer);
-
-  // open the chat right away; do not wait for the server to answer first
-  setStatus(t("connected"));
-  if (fellBack) sys(t("fellBack"));
-  sys(t("connectedMsg"));
-  setChatEnabled(true);
-
-  channel = sb.channel("chat-" + id)
-    .on("postgres_changes",
-      { event: "INSERT", schema: "public", table: "messages", filter: `chat_id=eq.${id}` },
-      p => { if (p.new.sender !== me) addLine(p.new.body, "msg them", { id: p.new.id, reply: p.new.reply_body }); markRead(); })
-    .on("postgres_changes",
-      { event: "UPDATE", schema: "public", table: "chats", filter: `id=eq.${id}` },
-      p => { if (p.new.ended_at) leaveLocal(t("left")); })
-    .on("postgres_changes",
-      { event: "UPDATE", schema: "public", table: "messages", filter: `chat_id=eq.${id}` },
-      p => applyTick(p.new))
-    .on("broadcast", { event: "typing" }, () => showTyping())
-    .subscribe(status => {
-      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        setStatus(t("reconnecting"));
-        $("connPill").hidden = false;
-      } else if (status === "SUBSCRIBED" && chatId === id) {
-        setStatus(t("connected"));
-        $("connPill").hidden = true;
-      }
-    });
-
-  // chat details (who the stranger is, is it still open) load in the background
-  sb.from("chats").select("user_a,user_b,ended_at").eq("id", id).single()
-    .then(({ data: row, error }) => {
-      if (chatId !== id) return;
-      if (error || !row || row.ended_at) {
-        leaveLocal("That chat has ended. Tap \"Next stranger\" to find someone new.");
-        return;
-      }
-      other = row.user_a === me ? row.user_b : row.user_a;
-    });
-}
-
-function dropChannel() {
-  if (channel) {
-    sb.removeChannel(channel);
-    channel = null;
-  }
-}
-
-function leaveLocal(message) {
-  $("menu").hidden = true;
+function startSearch(area) {
+  searchArea = area;
+  closeRoom();
+  closeMatch();
+  lastIncomingId = 0;
   clearReply();
-  clearInterval(pollTimer);
-  dropChannel();
-  chatId = null;
-  other = null;
+  setChatEnabled(false);
+  setBadge(null);
+  $("log").innerHTML = "";
+  setStatus(t("searching"));
+  sys(t("looking"));
+  openMatch();
+}
+
+function openMatch() {
+  closeMatch();
+  const ws = new WebSocket(WS_BASE + "/ws?uid=" + uid);
+  mws = ws;
+  ws.onopen = () => { setConnPill(false); sendJson(ws, { t: "join", area: searchArea }); };
+  ws.onmessage = e => onMatchMsg(JSON.parse(e.data));
+  ws.onclose = () => {
+    if (mws !== ws) return;          // closed on purpose
+    mws = null;
+    if (inChat() && !rws) {
+      setConnPill(true);
+      setTimeout(() => { if (!mws && !rws && inChat()) openMatch(); }, 2000);
+    }
+  };
+}
+
+function onMatchMsg(m) {
+  if (m.t === "waiting") {
+    setStatus(t("searching"));
+  } else if (m.t === "fallback") {
+    sys(m.area === "bangladesh" ? t("fallbackSearch") : t("fallbackSearchBd"));
+  } else if (m.t === "matched") {
+    closeMatch();
+    if (m.matchArea !== searchArea) sys(searchArea === "sitakund" ? t("fellBack") : t("fellBackBd"));
+    openRoom(m.roomId, m.matchArea);
+  }
+}
+
+// ---------- Chat room socket ----------
+function openRoom(id, matchArea) {
+  closeRoom();
+  const ws = new WebSocket(WS_BASE + "/room/" + id + "?uid=" + uid);
+  rws = ws;
+  ws.onmessage = e => onRoomMsg(JSON.parse(e.data), matchArea);
+  ws.onclose = () => {
+    if (rws !== ws) return;          // closed on purpose
+    rws = null;
+    onRoomEnded(t("left"));
+  };
+}
+
+function onRoomEnded(message) {
+  clearReply();
   setChatEnabled(false);
   setStatus(t("chatEnded"));
   sys(message);
 }
 
-async function sendMessage(text) {
-  if (!chatId) return;
-  if (BLOCKED.test(text)) {
-    sys(t("noShare"));
-    return;
+function onRoomMsg(m, matchArea) {
+  if (m.t === "ready") {
+    setConnPill(false);
+    setBadge(matchArea);
+    setStatus(t("connected"));
+    setChatEnabled(true);
+    sys(t("connectedMsg"));
+  } else if (m.t === "ack") {
+    const b = document.querySelector('.msg.me[data-cid="' + m.cid + '"]');
+    if (b) { b.dataset.id = m.id; setTick(b, "sent"); }
+  } else if (m.t === "delivered") {
+    markTicks(m.ids, "delivered");
+  } else if (m.t === "seen") {
+    markTicks(m.ids, "seen");
+  } else if (m.t === "msg") {
+    addLine(m.text, "msg them", { id: m.id, reply: m.reply });
+    lastIncomingId = m.id;
+    if (!document.hidden) sendJson(rws, { t: "seen", upTo: m.id });
+  } else if (m.t === "typing") {
+    showTyping();
+  } else if (m.t === "partner") {
+    setStatus(t("connected"));
+  } else if (m.t === "reject") {
+    sys(t(m.reason));
+  } else if (m.t === "skipped") {
+    closeRoom();
+    startSearch(searchArea);
+  } else if (m.t === "ended") {
+    closeRoom();
+    onRoomEnded(t("left"));
   }
-  if (DEMO) { addLine(text, "msg me"); $("input").value = ""; demoReply(); return; }
-  // show it straight away, then save; never make the user wait for the server
+}
+
+// ---------- Sending ----------
+function sendMessage(text) {
+  if (!rws || rws.readyState !== 1) { sys(t("sendFail")); return; }
+  if (BLOCKED.test(text)) { sys(t("noShare")); return; }
+  const cid = "c" + Date.now() + Math.random().toString(36).slice(2, 7);
   const rt = replyTarget;
   clearReply();
   $("input").value = "";
   $("input").focus();
   const bubble = addLine(text, "msg me", { reply: rt ? rt.body : null });
-  const { data, error } = await sb.from("messages")
-    .insert({ chat_id: chatId, sender: me, body: text,
-              reply_to: rt ? rt.id : null, reply_body: rt ? rt.body : null })
-    .select("id").single();
-  if (error) {
-    bubble.classList.add("failed");
-    sys(t("sendFail"));
-    return;
-  }
-  bubble.dataset.id = data.id;
-  setTick(bubble, "sent");
+  bubble.dataset.cid = cid;
+  sendJson(rws, { t: "msg", cid, text, reply: rt ? { id: rt.id, body: rt.body } : null });
 }
-
-async function endCurrentChat(report = false) {
-  const id = chatId;
-  if (id && !DEMO) {
-    const { error } = await sb.rpc("end_chat", { p_chat: id, p_report: report });
-    if (error) console.error(error);
-  }
-  leaveLocal(report ? t("reportSent") : t("chatEndedMsg"));
-}
-
-// ---------- Gate: rules, region, age check, captcha ----------
-function getRegion() {
-  const c = document.querySelector('input[name="region"]:checked');
-  return c ? c.value : "bangladesh";
-}
-function updateGate() {
-  const ok = $("ageAgree").checked && (!CAPTCHA_ENABLED || !!captchaToken);
-  $("gateStart").disabled = !ok;
-}
-$("ageAgree").addEventListener("change", updateGate);
-document.querySelectorAll('input[name="region"]').forEach(r => r.addEventListener("change", updateGate));
-$("gateBack").onclick = () => showView("home");
-$("gateStart").onclick = async () => {
-  if (lobby) lobby.track({ at: Date.now(), region: getRegion() });
-  // a captcha token works once; ask for a fresh one next time
-  captchaToken = null;
-  if (window.turnstile) { try { turnstile.reset(); } catch (e) {} }
-  updateGate();
-  showView("chat");
-  await findStranger();
-};
-updateGate();
-
-// ---------- Open / back between screens (terms, gate, home) ----------
-document.querySelectorAll("[data-open]").forEach(el =>
-  el.addEventListener("click", e => { e.preventDefault(); showView(el.dataset.open); }));
-document.querySelectorAll("[data-back]").forEach(el =>
-  el.addEventListener("click", () => showView(el.dataset.back)));
-
-// ---------- Buttons ----------
-$("startBtn").onclick = () => showView("gate");
-
-$("backBtn").onclick = async () => {
-  clearTimeout(fallbackTimer);
-  clearInterval(pollTimer);
-  if (chatId) await endCurrentChat(false);
-  if (me && sb) await sb.from("queue").delete().eq("user_id", me);  // leave the queue
-  dropChannel();
-  $("log").innerHTML = "";
-  showView("home");
-};
-
-$("nextBtn").onclick = async () => {
-  if (busy) return;
-  if (chatId) await endCurrentChat(false);
-  await findStranger();
-};
-
-$("reportBtn").onclick = () => {
-  if (chatId) endCurrentChat(true);
-};
-
-$("blockBtn").onclick = async () => {
-  const blocked = other;   // capture before the chat is cleared
-  if (blocked && sb) await sb.from("blocks").insert({ blocker: me, blocked });
-  if (chatId) await endCurrentChat(false);
-  sys("This stranger has been blocked. Tap \"Next stranger\" to continue.");
-};
-
 $("composer").onsubmit = e => {
   e.preventDefault();
   const text = $("input").value.trim();
   if (text) sendMessage(text);
 };
 
-// Best effort: if the tab is closed, tell the stranger the chat ended
-window.addEventListener("pagehide", () => {
-  if (chatId && sb) sb.rpc("end_chat", { p_chat: chatId, p_report: false });
-});
+// ---------- Buttons ----------
+$("startBtn").onclick = () => showView("gate");
+$("gateBack").onclick = () => showView("home");
+$("gateStart").onclick = () => {
+  captchaToken = null;
+  if (window.turnstile) { try { turnstile.reset(); } catch (e) {} }
+  updateGate();
+  showView("chat");
+  startSearch(getRegion());
+};
+$("nextBtn").onclick = () => {
+  if (rws && rws.readyState === 1) {
+    setStatus(t("skipped"));
+    sendJson(rws, { t: "skip", area: searchArea });
+  } else {
+    startSearch(searchArea);
+  }
+};
+function leaveChat() {
+  if (rws && rws.readyState === 1) sendJson(rws, { t: "leave" });
+  closeRoom();
+  closeMatch();
+  clearReply();
+  $("menu").hidden = true;
+  $("log").innerHTML = "";
+  setBadge(null);
+  setConnPill(false);
+  showView("home");
+}
+$("backBtn").onclick = leaveChat;
+$("leaveBtn").onclick = leaveChat;
+window.addEventListener("pagehide", () => sendJson(rws, { t: "leave" }));
 
-$("input").addEventListener("input", sendTyping);
+// ---------- Online counts (home page) ----------
+async function refreshStats() {
+  try {
+    const r = await fetch(HTTP_BASE + "/stats");
+    const st = await r.json();
+    $("liveCount").textContent = Number(st.total).toLocaleString("en-US");
+    $("sitCount").textContent = Number(st.sitakund).toLocaleString("en-US");
+    $("chatOnline").textContent = $("liveCount").textContent;
+  } catch (e) {}
+}
+refreshStats();
+setInterval(refreshStats, 15000);
 
-init();
-
+// ---------- Not deployed yet ----------
+if (WS_BASE.includes("<subdomain>")) {
+  $("startBtn").disabled = true;
+  $("startBtn").textContent = "Coming soon";
+}
 </script>
 <script>
 (function () {
