@@ -136,6 +136,24 @@ footer{margin-top:22px;text-align:center;font-size:13px;color:var(--muted)}
   width:100%;padding:12px;border-radius:999px;
   background:none;border:1px solid var(--line);color:var(--ink);font-weight:600;
 }
+/* smoother motion and a little depth */
+.view{animation:fadeIn .35s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.msg,.sys{animation:pop .25s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+.card{box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.cta{transition:transform .15s ease,box-shadow .2s ease}
+.cta:hover{box-shadow:0 10px 30px rgba(31,181,129,.35)}
+button{transition:transform .12s ease,background .2s ease}
+button:active{transform:scale(.97)}
+.log{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ico{vertical-align:-3px;margin-right:6px;flex:none}
+.back{display:grid;place-items:center}
+.acts button{display:inline-flex;align-items:center}
+#sendBtn{display:inline-flex;align-items:center;gap:6px}
+#nextBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.credit{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);font-weight:600;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -146,6 +164,7 @@ footer{margin-top:22px;text-align:center;font-size:13px;color:var(--muted)}
       <div class="brand"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#1FB581"/><path d="M96 300 L210 128 L324 300 Z" fill="#06130E"/><path d="M236 300 L306 200 L376 300 Z" fill="#0B1714"/><circle cx="210" cy="108" r="14" fill="#FF5A5F"/><path d="M60 352 Q106 332 152 352 T244 352 T336 352 T428 352 T468 352" fill="none" stroke="#06130E" stroke-width="18" stroke-linecap="round"/><path d="M90 398 Q126 382 162 398 T234 398 T306 398 T378 398 T430 398" fill="none" stroke="#06130E" stroke-width="18" stroke-linecap="round"/></svg>stkstrangers</div>
       <h1>Talk to one random stranger.</h1>
       <p class="sub">Text only. No signup.</p>
+      <p class="online" id="onlineLine"><span class="pulse"></span><b id="liveCount">—</b>&nbsp;people online now</p>
       <button class="cta" id="startBtn">Start chatting</button>
       <div class="zero"><span>Zero history</span></div>
       <ul class="checks">
@@ -155,28 +174,28 @@ footer{margin-top:22px;text-align:center;font-size:13px;color:var(--muted)}
       </ul>
       <p class="fine">We keep no chat history: a chat is deleted as soon as you both leave it. Only a reported chat is kept, for safety review. Phone numbers, IDs and links are not allowed. You must be 18 or older to use this site.</p>
     </div>
-    <footer>Emergency: 999 · Kaan Pete Roi: 16263</footer>
+    <footer>Emergency: 999 · Kaan Pete Roi: 16263<br><span class="credit">Built by Forhad</span></footer>
   </section>
 
   <section id="chat" class="view">
     <header class="chatbar">
-      <button class="back" id="backBtn" aria-label="Go back">←</button>
+      <button class="back" id="backBtn" aria-label="Go back"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
       <div class="peer">
         <b>Stranger</b>
         <small id="status">Searching…</small>
       </div>
       <div class="acts">
-        <button id="reportBtn">Report</button>
-        <button id="blockBtn" class="danger">Block</button>
+        <button id="reportBtn"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg>Report</button>
+        <button id="blockBtn" class="danger"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M4.9 4.9l14.2 14.2"/></svg>Block</button>
       </div>
     </header>
-    <div class="notice">Preview mode · Do not share personal information</div>
+    <div class="notice">Do not share personal information</div>
     <div id="log" class="log" aria-live="polite"></div>
     <form id="composer" class="composer" autocomplete="off">
       <input id="input" placeholder="Type a message…" maxlength="300" disabled>
-      <button id="sendBtn" type="submit" disabled>Send</button>
+      <button id="sendBtn" type="submit" disabled><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Send</button>
     </form>
-    <div class="next"><button id="nextBtn" type="button">Next stranger</button></div>
+    <div class="next"><button id="nextBtn" type="button">Next stranger<svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button></div>
   </section>
 
 </div>
