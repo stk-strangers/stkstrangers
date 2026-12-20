@@ -1137,12 +1137,24 @@ if (WS_BASE.includes("<subdomain>")) {
   window.addEventListener('resize', fit);
   fit();
 
-  // when the box is tapped, scroll the latest message into view above the keyboard
-  document.getElementById('input').addEventListener('focus', function () {
-    setTimeout(function () {
-      document.getElementById('log').scrollTop = 1e9;
+  // Chrome updates the visible area a little late after the keyboard opens/closes,
+  // so re-measure for about a second after focus and when the keyboard closes.
+  var input = document.getElementById('input');
+  var timer = null;
+  function refitFor(ms) {
+    var until = Date.now() + ms;
+    clearInterval(timer);
+    timer = setInterval(function () {
       fit();
-    }, 300);
+      if (Date.now() > until) clearInterval(timer);
+    }, 60);
+  }
+  input.addEventListener('focus', function () {
+    refitFor(1200);
+    setTimeout(function () { $('log').scrollTop = 1e9; }, 300);
+  });
+  input.addEventListener('blur', function () {
+    refitFor(800);
   });
 })();
 </script>
