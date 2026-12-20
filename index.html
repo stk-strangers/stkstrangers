@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://stranger-chat.hossen3433.workers.dev wss://stranger-chat.hossen3433.workers.dev; frame-src https://challenges.cloudflare.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://stranger-chat.hossen3433.workers.dev" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <title>stkstrangers · Talk to a random stranger</title>
 <meta name="claude:search" content="Text-only anonymous chat with a random stranger from Sitakunda, Chittagong. No signup, no profile, chats deleted when you leave. Blocks sharing phone numbers and social IDs, with report and block buttons. 18+.">
@@ -376,6 +378,12 @@ html[lang="bn"] .gate-title{font-weight:400}
 /* ---------- new font face for the first page and Before you start (thin, clean) ---------- */
 #home,#home *,#gate,#gate *{font-family:"Outfit","Hind Siliguri",system-ui,sans-serif !important}
 html[lang="bn"] #home,html[lang="bn"] #home *,html[lang="bn"] #gate,html[lang="bn"] #gate *{font-family:"Hind Siliguri","Outfit",system-ui,sans-serif !important}
+
+/* send button: arrow sits in the middle of the circle */
+.inputpill .send-btn{display:flex;align-items:center;justify-content:center;padding:0;line-height:0}
+.inputpill .send-btn svg{display:block;width:20px;height:20px;margin:0;transform:translateX(2px)}
+/* long chats: only lay out the messages that are on screen */
+.log.messages > *{content-visibility:auto;contain-intrinsic-size:auto 56px}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231FB581'/%3E%3Cpath d='M96 300 L210 128 L324 300 Z' fill='%2306130E'/%3E%3Cpath d='M236 300 L306 200 L376 300 Z' fill='%230B1714'/%3E%3Ccircle cx='210' cy='108' r='14' fill='%23FF5A5F'/%3E%3Cpath d='M60 352 Q106 332 152 352 T244 352 T336 352 T428 352 T468 352' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3Cpath d='M90 398 Q126 382 162 398 T234 398 T306 398 T378 398 T430 398' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
@@ -1156,7 +1164,7 @@ async function refreshStats() {
   } catch (e) {}
 }
 refreshStats();
-setInterval(refreshStats, 15000);
+setInterval(() => { if (!document.hidden) refreshStats(); }, 15000);
 
 // ---------- Heartbeat: every open page counts as online ----------
 // one id per browser (kept on the phone, used only for counting; not a login)
@@ -1173,7 +1181,8 @@ async function ping() {
   } catch (e) {}
 }
 ping();
-setInterval(ping, 20000);
+setInterval(() => { if (!document.hidden) ping(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { ping(); refreshStats(); } });
 // when the page closes or refreshes, take this visitor off the count straight away
 window.addEventListener("pagehide", () => {
   navigator.sendBeacon(HTTP_BASE + "/ping", new Blob([JSON.stringify({ id: VISITOR_ID, leave: true })], { type: "text/plain" }));
