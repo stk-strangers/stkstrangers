@@ -23,21 +23,6 @@
   --line:rgba(238,243,239,.1);
   color-scheme:dark;
 }
-@media (prefers-color-scheme:light){
-  :root:not([data-theme="dark"]){
-    --bg:#F4F1EA;
-    --card:#FFFFFF;
-    --surface:#EFEBE2;
-    --surface-2:#E4DED1;
-    --ink:#17201C;
-    --muted:#66746E;
-    --accent:#D98A1C;
-    --accent-ink:#fff;
-    --rust:#C0442B;
-    --line:rgba(23,32,28,.12);
-    color-scheme:light;
-  }
-}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
@@ -326,6 +311,8 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
 .composer input::-webkit-search-cancel-button,
 .composer input::-webkit-search-decoration{-webkit-appearance:none;display:none}
 .composer input{-webkit-appearance:none;appearance:none}
+/* always the dark look, even when the phone or an in-app browser (Facebook) is in light mode */
+:root{color-scheme:dark}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width='512' height='512' rx='112' fill='%231FB581'/%3E%3Cpath d='M96 300 L210 128 L324 300 Z' fill='%2306130E'/%3E%3Cpath d='M236 300 L306 200 L376 300 Z' fill='%230B1714'/%3E%3Ccircle cx='210' cy='108' r='14' fill='%23FF5A5F'/%3E%3Cpath d='M60 352 Q106 332 152 352 T244 352 T336 352 T428 352 T468 352' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3Cpath d='M90 398 Q126 382 162 398 T234 398 T306 398 T378 398 T430 398' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
