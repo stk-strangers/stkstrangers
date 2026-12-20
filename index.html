@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://stranger-chat.hossen3433.workers.dev wss://stranger-chat.hossen3433.workers.dev; frame-src https://challenges.cloudflare.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <title>stkstrangers · Talk to a random stranger</title>
 <meta name="claude:search" content="Text-only anonymous chat with a random stranger from Sitakunda, Chittagong. No signup, no profile, chats deleted when you leave. Blocks sharing phone numbers and social IDs, with report and block buttons. 18+.">
@@ -286,6 +287,11 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
 .composer input{height:38px;padding:0 14px}
 .composer .send-btn{width:38px;height:38px}
 .cf-turnstile-box{display:flex;justify-content:center;min-height:65px;margin:0 0 10px}
+/* seen / ticks: sit inside the bubble, on their own line at the bottom right */
+.msg.me{display:flex;flex-direction:column;align-items:flex-end;padding-bottom:8px}
+.msg.me > *:not(.tick){align-self:stretch}
+.msg.me .tick{position:static;align-self:flex-end;margin-top:2px;padding:0;white-space:nowrap;font-size:10px;line-height:1.2;letter-spacing:0;opacity:.75}
+.msg.me .tick.seen{color:#0B1714;opacity:1;font-weight:700}
 </style>
 </head>
 <body>
@@ -400,11 +406,21 @@ const $ = id => document.getElementById(id);
 // blocks phone numbers, IDs, links and social handles (the server checks too)
 const BLOCKED = /(\+?88\s?0?1\d{9})|(\b\d{7,}\b)|@|https?:|www\.|\.com|\.bd\b|wa\.me|t\.me|facebook|instagram|insta|snapchat|telegram|whatsapp|imo|messenger/i;
 
-// anonymous id that stays on this device
-let uid = localStorage.getItem("uid");
-if (!uid || !/^[A-Za-z0-9-]{8,64}$/.test(uid)) {
-  uid = crypto.randomUUID();
-  localStorage.setItem("uid", uid);
+// the server gives a signed session after the captcha (no id is stored in the browser)
+let uid = null;
+let token = null;
+let tokenExp = 0;
+async function getSession(captcha) {
+  const r = await fetch(HTTP_BASE + "/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ captcha: captcha || "" })
+  });
+  if (!r.ok) throw new Error("session " + r.status);
+  const j = await r.json();
+  uid = j.uid;
+  token = j.token;
+  tokenExp = j.exp;
 }
 
 let mws = null;            // matchmaking socket
@@ -619,7 +635,7 @@ Object.assign(T.en, {
 Object.assign(T.bn, {
   chatTitle: `একজন অচেনার সাথে কথা হচ্ছে`, headOnline: `অনলাইন`,
   connLost: `সংযোগ বিচ্ছিন্ন। আবার যুক্ত হচ্ছে...`, replyingTo: `উত্তর দিচ্ছেন`,
-  seen: `দেখা হয়েছে`, nextShort: `পরের জন`
+  seen: `Seen`, nextShort: `পরের জন`
 });
 Object.assign(T.en, {
   leave: `Leave chat`, badgeSit: `Sitakund match`, badgeBd: `Bangladesh match`,
@@ -712,6 +728,7 @@ function addLine(text, cls, opts) {
     d.textContent = text;
   }
   $("log").appendChild(d);
+  while ($("log").children.length > 200) $("log").removeChild($("log").firstChild);
   $("log").scrollTop = $("log").scrollHeight;
   return d;
 }
@@ -815,7 +832,7 @@ function startSearch(area) {
 
 function openMatch() {
   closeMatch();
-  const ws = new WebSocket(WS_BASE + "/ws?uid=" + uid);
+  const ws = new WebSocket(WS_BASE + "/ws?token=" + encodeURIComponent(token));
   mws = ws;
   ws.onopen = () => { setConnPill(false); sendJson(ws, { t: "join", area: searchArea }); };
   ws.onmessage = e => onMatchMsg(JSON.parse(e.data));
@@ -844,7 +861,7 @@ function onMatchMsg(m) {
 // ---------- Chat room socket ----------
 function openRoom(id, matchArea) {
   closeRoom();
-  const ws = new WebSocket(WS_BASE + "/room/" + id + "?uid=" + uid);
+  const ws = new WebSocket(WS_BASE + "/room/" + id + "?token=" + encodeURIComponent(token));
   rws = ws;
   ws.onmessage = e => onRoomMsg(JSON.parse(e.data), matchArea);
   ws.onclose = () => {
@@ -916,10 +933,17 @@ $("composer").onsubmit = e => {
 // ---------- Buttons ----------
 $("startBtn").onclick = () => { showView("gate"); renderCaptcha(); };
 $("gateBack").onclick = () => showView("home");
-$("gateStart").onclick = () => {
+$("gateStart").onclick = async () => {
+  const cap = captchaToken;
   captchaToken = null;
   if (window.turnstile && captchaWidget !== null) { try { turnstile.reset(captchaWidget); } catch (e) {} }
   updateGate();
+  try {
+    await getSession(cap);
+  } catch (e) {
+    alert(t("sendFail"));
+    return;
+  }
   showView("chat");
   startSearch(getRegion());
 };
