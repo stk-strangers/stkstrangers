@@ -1065,6 +1065,21 @@ async function refreshStats() {
 refreshStats();
 setInterval(refreshStats, 15000);
 
+// ---------- Heartbeat: every open page counts as online ----------
+const VISITOR_ID = crypto.randomUUID();
+async function ping() {
+  try {
+    await fetch(HTTP_BASE + "/ping", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: VISITOR_ID, region: getRegion() }),
+      keepalive: true
+    });
+  } catch (e) {}
+}
+ping();
+setInterval(ping, 20000);
+
 // ---------- Not deployed yet ----------
 if (WS_BASE.includes("<subdomain>")) {
   $("startBtn").disabled = true;
