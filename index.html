@@ -292,7 +292,16 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
 .msg.me > *:not(.tick){align-self:stretch}
 .msg.me .tick{position:static;align-self:flex-end;margin-top:2px;padding:0;white-space:nowrap;font-size:10px;line-height:1.2;letter-spacing:0;opacity:.75}
 .msg.me .tick.seen{color:#0B1714;opacity:1;font-weight:700}
+/* chat over card */
+.end-card{align-self:center;width:min(92%,340px);margin:10px 0 6px;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.3);text-align:center}
+.end-card p{margin:0 0 10px;font-size:14px;color:var(--ink);font-weight:600}
+.end-row{display:flex;gap:8px}
+.end-row button{flex:1;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:14px}
+.end-row button.primary{background:var(--accent);color:var(--accent-ink);border:0}
+.end-save{width:100%;height:40px;margin-top:8px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font-size:14px}
+.quote small{display:block;font-size:11px;font-weight:600;color:var(--accent);margin-bottom:1px}
 </style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 512 512%27%3E%3Crect width=%27512%27 height=%27512%27 rx=%27112%27 fill=%27%231FB581%27/%3E%3Cpath d=%27M104 392 L256 150 L408 392 Z%27 fill=%27%2306130E%27/%3E%3Cpath d=%27M256 392 L338 268 L420 392 Z%27 fill=%27%230B1714%27/%3E%3Ccircle cx=%27256%27 cy=%27122%27 r=%2718%27 fill=%27%23FF5A5F%27/%3E%3C/svg%3E">
 </head>
 <body>
 <div class="app">
@@ -649,6 +658,16 @@ Object.assign(T.bn, {
   fallbackSearchBd: `বাংলাদেশে এখন কেউ নেই। সীতাকুণ্ডে খোঁজা হচ্ছে…`,
   skipped: `নতুন কারও খোঁজা হচ্ছে…`
 });
+Object.assign(T.en, {
+  quoteYou: `You`, quoteStr: `Stranger`, disconnected: `Stranger disconnected.`,
+  chatOver: `Chat over. Talk to someone new?`, homeBtn: `Home`, newChat: `New chat`,
+  saveChat: `Save chat on this phone`
+});
+Object.assign(T.bn, {
+  quoteYou: `আপনি`, quoteStr: `অচেনা`, disconnected: `অপরপক্ষ সংযোগ বিচ্ছিন্ন করেছেন।`,
+  chatOver: `চ্যাট শেষ। নতুন কারও সাথে কথা বলবেন?`, homeBtn: `হোম`, newChat: `নতুন চ্যাট`,
+  saveChat: `এই ফোনে চ্যাট সেভ করুন`
+});
 let LANG = localStorage.getItem("lang") === "en" ? "en" : "bn";
 function t(k) { return (T[LANG] && T[LANG][k]) || T.en[k] || k; }
 function applyLang() {
@@ -711,7 +730,13 @@ function addLine(text, cls, opts) {
     if (opts.reply) {
       const q = document.createElement("div");
       q.className = "quote";
-      q.textContent = opts.reply;
+      const who = document.createElement("small");
+      const sameSide = (cls.indexOf("me") >= 0) === (opts.reply.by === "me");
+      who.textContent = sameSide ? t("quoteYou") : t("quoteStr");
+      const body = document.createElement("div");
+      body.textContent = opts.reply.body;
+      q.appendChild(who);
+      q.appendChild(body);
       d.appendChild(q);
     }
     const b = document.createElement("div");
@@ -765,7 +790,7 @@ function markTicks(ids, state) {
 function clearReply() { replyTarget = null; $("replyBar").hidden = true; }
 function setReply(bubble) {
   if (!bubble || !bubble.dataset.body) return;
-  replyTarget = { id: bubble.dataset.id ? Number(bubble.dataset.id) : null, body: bubble.dataset.body };
+  replyTarget = { id: bubble.dataset.id ? Number(bubble.dataset.id) : null, body: bubble.dataset.body, by: bubble.classList.contains("me") ? "me" : "them" };
   $("replyText").textContent = replyTarget.body.slice(0, 90);
   $("replyBar").hidden = false;
   $("input").focus();
@@ -867,7 +892,7 @@ function openRoom(id, matchArea) {
   ws.onclose = () => {
     if (rws !== ws) return;          // closed on purpose
     rws = null;
-    onRoomEnded(t("left"));
+    onRoomEnded(t("disconnected"));
   };
 }
 
@@ -876,6 +901,53 @@ function onRoomEnded(message) {
   setChatEnabled(false);
   setStatus(t("chatEnded"));
   sys(message);
+  endCard();
+}
+function endCard() {
+  const c = document.createElement("div");
+  c.className = "end-card";
+  const title = document.createElement("p");
+  title.textContent = t("chatOver");
+  const row = document.createElement("div");
+  row.className = "end-row";
+  const home = document.createElement("button");
+  home.type = "button";
+  home.textContent = t("homeBtn");
+  home.onclick = leaveChat;
+  const again = document.createElement("button");
+  again.type = "button";
+  again.className = "primary";
+  again.textContent = t("newChat");
+  again.onclick = () => startSearch(searchArea);
+  row.appendChild(home);
+  row.appendChild(again);
+  const save = document.createElement("button");
+  save.type = "button";
+  save.className = "end-save";
+  save.textContent = t("saveChat");
+  save.onclick = saveChatText;
+  c.appendChild(title);
+  c.appendChild(row);
+  c.appendChild(save);
+  $("log").appendChild(c);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+// saves the chat to a file on this phone only; nothing is sent or kept on the server
+function saveChatText() {
+  const lines = [];
+  document.querySelectorAll("#log .msg").forEach(m => {
+    const who = m.classList.contains("me") ? "You" : "Stranger";
+    const b = m.querySelector(".btxt");
+    lines.push(who + ": " + (b ? b.textContent : m.dataset.body));
+  });
+  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "stkstrangers-chat.txt";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 function onRoomMsg(m, matchArea) {
@@ -907,7 +979,7 @@ function onRoomMsg(m, matchArea) {
     startSearch(searchArea);
   } else if (m.t === "ended") {
     closeRoom();
-    onRoomEnded(t("left"));
+    onRoomEnded(t("disconnected"));
   }
 }
 
@@ -920,9 +992,9 @@ function sendMessage(text) {
   clearReply();
   $("input").value = "";
   $("input").focus();
-  const bubble = addLine(text, "msg me", { reply: rt ? rt.body : null });
+  const bubble = addLine(text, "msg me", { reply: rt ? { body: rt.body, by: rt.by } : null });
   bubble.dataset.cid = cid;
-  sendJson(rws, { t: "msg", cid, text, reply: rt ? { id: rt.id, body: rt.body } : null });
+  sendJson(rws, { t: "msg", cid, text, reply: rt ? { id: rt.id, body: rt.body, by: rt.by } : null });
 }
 $("composer").onsubmit = e => {
   e.preventDefault();
@@ -941,7 +1013,7 @@ $("gateStart").onclick = async () => {
   try {
     await getSession(cap);
   } catch (e) {
-    alert(t("sendFail"));
+    alert("Session error: " + e.message + " (captcha pass korun, Worker update ar secret check korun)");
     return;
   }
   showView("chat");
