@@ -1066,7 +1066,9 @@ refreshStats();
 setInterval(refreshStats, 15000);
 
 // ---------- Heartbeat: every open page counts as online ----------
-const VISITOR_ID = crypto.randomUUID();
+// one id per browser (kept on the phone, used only for counting; not a login)
+let VISITOR_ID = localStorage.getItem("vid");
+if (!VISITOR_ID) { VISITOR_ID = crypto.randomUUID(); localStorage.setItem("vid", VISITOR_ID); }
 async function ping() {
   try {
     await fetch(HTTP_BASE + "/ping", {
@@ -1079,6 +1081,10 @@ async function ping() {
 }
 ping();
 setInterval(ping, 20000);
+// when the page closes or refreshes, take this visitor off the count straight away
+window.addEventListener("pagehide", () => {
+  navigator.sendBeacon(HTTP_BASE + "/ping", new Blob([JSON.stringify({ id: VISITOR_ID, leave: true })], { type: "text/plain" }));
+});
 
 // ---------- Not deployed yet ----------
 if (WS_BASE.includes("<subdomain>")) {
