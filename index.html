@@ -412,11 +412,11 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
       </div>
       <button class="icon-btn" id="replyClose" type="button" aria-label="Close">×</button>
     </div>
-    <form id="composer" class="composer" autocomplete="off">
+    <div id="composer" class="composer">
       <button id="nextBtn" class="next-pill" type="button"><span data-i18n="nextShort">Next</span></button>
       <input id="input" name="chat-message" placeholder="Type a message…" maxlength="300" disabled enterkeyhint="send" type="text" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" inputmode="text">
-      <button id="sendBtn" class="send-btn" type="submit" disabled aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
-    </form>
+      <button id="sendBtn" class="send-btn" type="button" disabled aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+    </div>
   </section>
 
 </div>
@@ -1013,11 +1013,14 @@ function sendMessage(text) {
   bubble.dataset.cid = cid;
   sendJson(rws, { t: "msg", cid, text, reply: rt ? { id: rt.id, body: rt.body, by: rt.by } : null });
 }
-$("composer").onsubmit = e => {
-  e.preventDefault();
+function sendFromBox() {
   const text = $("input").value.trim();
   if (text) sendMessage(text);
-};
+}
+$("sendBtn").onclick = sendFromBox;
+$("input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendFromBox(); }
+});
 
 // ---------- Buttons ----------
 $("startBtn").onclick = () => { showView("gate"); renderCaptcha(); };
