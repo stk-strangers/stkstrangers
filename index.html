@@ -308,6 +308,8 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
 .area-badge{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:500}
 .chathead{box-shadow:none}
 .menu{box-shadow:0 8px 20px rgba(0,0,0,.3)}
+/* green online dot in the chat header */
+.hdr-dot{display:inline-block;width:7px;height:7px;margin:0 5px 1px 0;vertical-align:middle;border-radius:50%;background:#1FB581;box-shadow:0 0 0 3px rgba(31,181,129,.14) !important}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width='512' height='512' rx='112' fill='%231FB581'/%3E%3Cpath d='M96 300 L210 128 L324 300 Z' fill='%2306130E'/%3E%3Cpath d='M236 300 L306 200 L376 300 Z' fill='%230B1714'/%3E%3Ccircle cx='210' cy='108' r='14' fill='%23FF5A5F'/%3E%3Cpath d='M60 352 Q106 332 152 352 T244 352 T336 352 T428 352 T468 352' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3Cpath d='M90 398 Q126 382 162 398 T234 398 T306 398 T378 398 T430 398' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
@@ -387,7 +389,7 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
       <div class="chathead-text">
         <b data-i18n="chatTitle">Chatting with a stranger</b>
         <span id="areaBadge" class="area-badge" hidden></span>
-        <small><span id="chatOnline">—</span> <span data-i18n="headOnline">online</span> · <span id="status" data-i18n="searching">Searching…</span></small>
+        <small><span class="pulse hdr-dot"></span><span id="chatOnline">—</span> <span data-i18n="headOnline">online</span> · <span id="status" data-i18n="searching">Searching…</span></small>
       </div>
       <button class="icon-btn" id="menuBtn" type="button" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
       <div class="menu" id="menu" hidden>
