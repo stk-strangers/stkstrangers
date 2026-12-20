@@ -8,7 +8,7 @@
 <meta name="claude:search" content="Text-only anonymous chat with a random stranger from Sitakunda, Chittagong. No signup, no profile, chats deleted when you leave. Blocks sharing phone numbers and social IDs, with report and block buttons. 18+.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&family=Outfit:wght@200;300;400&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0B1714;
@@ -313,16 +313,80 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
 .composer input{-webkit-appearance:none;appearance:none}
 /* always the dark look, even when the phone or an in-app browser (Facebook) is in light mode */
 :root{color-scheme:dark}
+
+/* ---------- light palette (switch with the sun/moon button) ---------- */
+:root[data-theme="light"]{--bg:#F3F7F5;--card:#FFFFFF;--surface:#EAF1ED;--surface-2:#DDE8E3;--ink:#13201C;--muted:#5B6F68;--accent:#14A276;--accent-ink:#FFFFFF;--rust:#D6453D;--line:rgba(19,32,28,.12)}
+.theme-btn{right:92px}
+.theme-btn svg{display:block}
+
+/* ---------- floating logo ---------- */
+.logo-float{filter:drop-shadow(0 16px 22px rgba(31,181,129,.38));animation:floaty 4.5s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.logo-float{animation:none}}
+
+/* ---------- composer: the send circle sits inside the pill ---------- */
+.inputpill{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:52px;padding:0 6px 0 18px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.inputpill input{flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:16px;outline:none}
+.inputpill .send-btn{flex:none;width:40px;height:40px;min-width:0;padding:0;border-radius:50%;border:0;background:#1FB581 !important;color:#06130E;display:grid;place-items:center}
+.inputpill .send-btn:disabled{opacity:.45}
+
+/* ---------- home: check marks as icon badges ---------- */
+.checks li{display:flex;align-items:center}
+.checks li::before{content:"";display:inline-block;flex:none;width:22px;height:22px;margin-right:10px;border-radius:50%;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+
+
+
+/* ---------- first page + Before you start: clearer type and icons ---------- */
+#home,#gate{font-family:Inter,"Hind Siliguri",system-ui,sans-serif}
+html[lang="bn"] #home,html[lang="bn"] #gate{font-family:"Hind Siliguri",Inter,system-ui,sans-serif}
+#home h1{font-family:Fraunces,serif;font-weight:700;font-size:46px;line-height:1.12;letter-spacing:-.02em}
+html[lang="bn"] #home h1{font-family:"Hind Siliguri",Inter,sans-serif;font-size:42px;line-height:1.25;letter-spacing:0}
+#home .sub{font-size:17px;font-weight:500}
+.gate-title{font-family:Inter,"Hind Siliguri",sans-serif;font-weight:700;font-size:30px;line-height:1.2;letter-spacing:-.01em}
+html[lang="bn"] .gate-title{font-family:"Hind Siliguri",Inter,sans-serif;font-weight:700}
+.gate-rules li{font-size:15px;font-weight:500}
+.gate-rules b{font-weight:700}
+.zero span{display:inline-flex;align-items:center;gap:6px}
+.zero span::before{content:"";width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11V8a5 5 0 0 1 10 0v3h1v10H6V11h1zm2 0h6V8a3 3 0 0 0-6 0v3z' fill='%2352E0B8'/%3E%3C/svg%3E") center/14px no-repeat}
+#startBtn,#gateStart{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:700}
+#startBtn::after,#gateStart::after{content:"";width:18px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12h13M13 6l6 6-6 6' fill='none' stroke='%23FFFFFF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+#gateStart::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12h13M13 6l6 6-6 6' fill='none' stroke='%23FFFFFF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+
+/* ---------- thinner type for the first page and Before you start ---------- */
+#home h1{font-weight:300;font-size:50px;letter-spacing:-.02em;line-height:1.1}
+html[lang="bn"] #home h1{font-weight:400;font-size:42px;line-height:1.3;letter-spacing:0}
+#home .sub{font-weight:300;font-size:17px}
+#home .online{font-weight:300}
+#home .online b{font-weight:400}
+#home .zero span{font-weight:400}
+#home .checks li{font-weight:300;font-size:15px}
+#home .fine{font-weight:300}
+#home .rules b{font-weight:400}
+#home .cta,#startBtn,#gateStart{font-weight:400;letter-spacing:.01em}
+.gate-title{font-weight:300;font-size:32px;letter-spacing:-.01em}
+html[lang="bn"] .gate-title{font-weight:400}
+.gate-rules li{font-weight:300;font-size:15px}
+.gate-rules b{font-weight:400}
+.gate-note,.gate-label{font-weight:300}
+.opt b{font-weight:400}
+.opt small,.agree{font-weight:300}
+.gate-body .cta,#gateStart{font-weight:400}
+#home .brand{font-weight:400}
+
+/* ---------- new font face for the first page and Before you start (thin, clean) ---------- */
+#home,#home *,#gate,#gate *{font-family:"Outfit","Hind Siliguri",system-ui,sans-serif !important}
+html[lang="bn"] #home,html[lang="bn"] #home *,html[lang="bn"] #gate,html[lang="bn"] #gate *{font-family:"Hind Siliguri","Outfit",system-ui,sans-serif !important}
 </style>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width='512' height='512' rx='112' fill='%231FB581'/%3E%3Cpath d='M96 300 L210 128 L324 300 Z' fill='%2306130E'/%3E%3Cpath d='M236 300 L306 200 L376 300 Z' fill='%230B1714'/%3E%3Ccircle cx='210' cy='108' r='14' fill='%23FF5A5F'/%3E%3Cpath d='M60 352 Q106 332 152 352 T244 352 T336 352 T428 352 T468 352' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3Cpath d='M90 398 Q126 382 162 398 T234 398 T306 398 T378 398 T430 398' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231FB581'/%3E%3Cpath d='M96 300 L210 128 L324 300 Z' fill='%2306130E'/%3E%3Cpath d='M236 300 L306 200 L376 300 Z' fill='%230B1714'/%3E%3Ccircle cx='210' cy='108' r='14' fill='%23FF5A5F'/%3E%3Cpath d='M60 352 Q106 332 152 352 T244 352 T336 352 T428 352 T468 352' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3Cpath d='M90 398 Q126 382 162 398 T234 398 T306 398 T378 398 T430 398' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
 <div class="app">
 
   <section id="home" class="view active">
     <button id="langBtn" class="lang" type="button"></button>
+    <button id="themeBtn" class="lang theme-btn" type="button" aria-label="Theme"></button>
     <div class="card">
-      <div class="brand"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#1FB581"/><path d="M96 300 L210 128 L324 300 Z" fill="#06130E"/><path d="M236 300 L306 200 L376 300 Z" fill="#0B1714"/><circle cx="210" cy="108" r="14" fill="#FF5A5F"/><path d="M60 352 Q106 332 152 352 T244 352 T336 352 T428 352 T468 352" fill="none" stroke="#06130E" stroke-width="18" stroke-linecap="round"/><path d="M90 398 Q126 382 162 398 T234 398 T306 398 T378 398 T430 398" fill="none" stroke="#06130E" stroke-width="18" stroke-linecap="round"/></svg>stkstrangers</div>
+      <div class="brand"><svg class="mark logo-float" viewBox="0 0 512 512" aria-hidden="true"><rect width='512' height='512' rx='112' fill='#1FB581'/><path d='M96 300 L210 128 L324 300 Z' fill='#06130E'/><path d='M236 300 L306 200 L376 300 Z' fill='#0B1714'/><circle cx='210' cy='108' r='14' fill='#FF5A5F'/><path d='M60 352 Q106 332 152 352 T244 352 T336 352 T428 352 T468 352' fill='none' stroke='#06130E' stroke-width='18' stroke-linecap='round'/><path d='M90 398 Q126 382 162 398 T234 398 T306 398 T378 398 T430 398' fill='none' stroke='#06130E' stroke-width='18' stroke-linecap='round'/></svg>stkstrangers</div>
       <h1 data-i18n="h1">Talk to one random stranger.</h1>
       <p class="sub" data-i18n="sub">Text only. No signup.</p>
       <p class="online" id="onlineLine"><span class="pulse"></span><b id="liveCount">—</b>&nbsp;<span data-i18n="online">people online now</span></p>
@@ -410,8 +474,8 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
     </div>
     <div id="composer" class="composer">
       <button id="nextBtn" class="next-pill" type="button"><span data-i18n="nextShort">Next</span></button>
-      <input id="input" type="search" placeholder="Type a message…" maxlength="300" disabled enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" autocomplete-hint="none" aria-autocomplete="none" role="textbox">
-      <button id="sendBtn" class="send-btn" type="button" disabled aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 3.2 21.5 12 2.5 20.8 5.6 12Z"/></svg></button>
+      <div class="inputpill"><input id="input" type="search" placeholder="Type a message…" maxlength="300" disabled enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" autocomplete-hint="none" aria-autocomplete="none" role="textbox">
+      <button id="sendBtn" class="send-btn" type="button" disabled aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 3.2 21.5 12 2.5 20.8 5.6 12Z"/></svg></button></div>
     </div>
   </section>
 
@@ -697,6 +761,28 @@ function applyLang() {
   };
 }
 applyLang();
+
+// ---------- Theme: dark (default) or light ----------
+const SUN_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+let THEME = localStorage.getItem("theme") === "light" ? "light" : "dark";
+function applyTheme() {
+  document.documentElement.dataset.theme = THEME;
+  document.documentElement.style.colorScheme = THEME;
+  $("themeBtn").innerHTML = THEME === "dark" ? SUN_ICON : MOON_ICON;
+  $("themeBtn").setAttribute("aria-label", THEME === "dark" ? "Light mode" : "Dark mode");
+}
+$("themeBtn").onclick = () => {
+  THEME = THEME === "dark" ? "light" : "dark";
+  localStorage.setItem("theme", THEME);
+  applyTheme();
+};
+applyTheme();
+
+// ---------- Draft: keep what is typed, even if the keyboard or emoji panel resets the box ----------
+const savedDraft = sessionStorage.getItem("draft");
+if (savedDraft) $("input").value = savedDraft;
+$("input").addEventListener("input", () => sessionStorage.setItem("draft", $("input").value));
 // ---------- Captcha and region (same as before) ----------
 const TURNSTILE_KEY = "0x4AAAAAAG3yc0bQNhXCjhe8";
 const CAPTCHA_ENABLED = !TURNSTILE_KEY.includes("YOUR");
@@ -1003,6 +1089,7 @@ function sendMessage(text) {
   const cid = "c" + Date.now() + Math.random().toString(36).slice(2, 7);
   const rt = replyTarget;
   clearReply();
+  sessionStorage.removeItem("draft");
   $("input").value = "";
   $("input").focus();
   const bubble = addLine(text, "msg me", { reply: rt ? { body: rt.body, by: rt.by } : null });
