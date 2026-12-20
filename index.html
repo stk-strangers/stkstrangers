@@ -269,6 +269,23 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
 /* area badge */
 .area-badge{display:inline-block;align-self:flex-start;margin-top:2px;padding:1px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--surface-2);color:var(--accent);border:1px solid var(--line)}
 .area-badge[hidden]{display:none}
+/* compact chat: bigger message area, smaller bars, seen ticks in colour */
+.chathead{margin:calc(env(safe-area-inset-top,0px) + 4px) 8px 0;padding:7px 10px;border-radius:14px}
+.chathead-text b{font-size:14px}
+.chathead-text small{font-size:11px}
+.icon-btn{width:32px;height:32px;border-radius:10px}
+.conn-pill{margin-top:4px;padding:4px 12px}
+.log.messages{padding:8px 10px;gap:5px}
+.msg{padding:7px 11px;max-width:80%}
+.msg.me{padding-bottom:16px}
+.tick{bottom:3px;right:8px;font-size:11px}
+.tick.seen{color:#7CF0C5;opacity:1;letter-spacing:0;font-size:10px;font-weight:600}
+.reply-bar{margin:0 8px 4px;padding:6px 8px 6px 10px}
+.composer{gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.composer .next-pill{height:38px;padding:0 12px;font-size:13px}
+.composer input{height:38px;padding:0 14px}
+.composer .send-btn{width:38px;height:38px}
+.cf-turnstile-box{display:flex;justify-content:center;min-height:65px;margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -327,7 +344,7 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
         <span data-i18n-html="agree">I am 18 or older and I agree to the <a href="#terms" data-open="terms">Terms</a> and <a href="#terms" data-open="terms">Privacy</a>.</span>
       </label>
 
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAG3yc0bQNhXCjhe8" data-callback="onTurnstile" data-theme="dark"></div>
+      <div id="captchaBox" class="cf-turnstile-box"></div>
 
       <button id="gateStart" type="button" disabled data-i18n="start">Start chatting</button>
     </div>
@@ -372,11 +389,11 @@ html[lang="bn"] h1,html[lang="bn"] .brand,html[lang="bn"] .legal h2,html[lang="b
 
 </div>
 
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 <script>
 // stkstrangers client (WebSocket on Cloudflare Workers)
 // Replace <subdomain> with your workers.dev subdomain after deploying.
-const WS_BASE = "wss://stranger-chat.hossen3433.workers.dev";
+const WS_BASE = "wss://stranger-chat.<subdomain>.workers.dev";
 const HTTP_BASE = WS_BASE.replace("wss://", "https://");
 const $ = id => document.getElementById(id);
 
@@ -633,10 +650,22 @@ function applyLang() {
 }
 applyLang();
 // ---------- Captcha and region (same as before) ----------
-const CAPTCHA_ENABLED = !(document.querySelector(".cf-turnstile")?.dataset.sitekey || "YOUR").includes("YOUR");
+const TURNSTILE_KEY = "0x4AAAAAAG3yc0bQNhXCjhe8";
+const CAPTCHA_ENABLED = !TURNSTILE_KEY.includes("YOUR");
 let captchaToken = null;
-window.onTurnstile = token => { captchaToken = token; updateGate(); };
-if (!CAPTCHA_ENABLED) document.querySelector(".cf-turnstile")?.remove();
+let captchaReady = false;
+let captchaWidget = null;
+window.onTurnstileLoad = () => { captchaReady = true; renderCaptcha(); };
+function renderCaptcha() {
+  if (!CAPTCHA_ENABLED || !captchaReady || captchaWidget !== null || !window.turnstile) return;
+  captchaWidget = turnstile.render("#captchaBox", {
+    sitekey: TURNSTILE_KEY,
+    theme: "dark",
+    callback: token => { captchaToken = token; updateGate(); },
+    "expired-callback": () => { captchaToken = null; updateGate(); }
+  });
+}
+if (!CAPTCHA_ENABLED) document.getElementById("captchaBox")?.remove();
 function getRegion() {
   const c = document.querySelector('input[name="region"]:checked');
   return c ? c.value : "bangladesh";
@@ -885,11 +914,11 @@ $("composer").onsubmit = e => {
 };
 
 // ---------- Buttons ----------
-$("startBtn").onclick = () => showView("gate");
+$("startBtn").onclick = () => { showView("gate"); renderCaptcha(); };
 $("gateBack").onclick = () => showView("home");
 $("gateStart").onclick = () => {
   captchaToken = null;
-  if (window.turnstile) { try { turnstile.reset(); } catch (e) {} }
+  if (window.turnstile && captchaWidget !== null) { try { turnstile.reset(captchaWidget); } catch (e) {} }
   updateGate();
   showView("chat");
   startSearch(getRegion());
