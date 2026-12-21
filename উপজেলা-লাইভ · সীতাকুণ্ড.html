@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>উপজেলা-লাইভ · সীতাকুণ্ড</title>
+<meta name="claude:search" content="সীতাকুণ্ড উপজেলার জরুরি হটলাইন, ইউটিলিটি স্ট্যাটাস, আজকের ইভেন্ট ও হারানো-প্রাপ্তির কমিউনিটি অ্যাপ। বাংলা ইন্টারফেস, মোবাইল-বান্ধব নিচের ট্যাব বার, আলো ও অন্ধকার থিম।">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#071214; --surface:#0e1d21; --surface-2:#152a30; --line:rgba(170,230,215,.09);
+  --text:#eefaf6; --muted:#8fb8b0;
+  --teal:#3cc4a8; --sea:#2a8fc2; --sand:#f2b45a; --danger:#ff6b6b; --ok:#3cc4a8; --warn:#f2b45a; --info:#7fc8e6;
+  --grad:linear-gradient(135deg,#3cc4a8,#2a8fc2);
+  --ink-on-grad:#04171a;
+  --shadow:0 12px 34px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04);
+  --bodybg:radial-gradient(900px 520px at 95% -12%, rgba(60,196,168,.18), transparent 60%), radial-gradient(760px 520px at -12% 35%, rgba(242,180,90,.09), transparent 60%), #071214;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f3f7f5; --surface:#ffffff; --surface-2:#eaf2ef; --line:#dce7e3;
+    --text:#0f2226; --muted:#56716c; --shadow:0 10px 28px rgba(15,34,38,.08);
+    --bodybg:radial-gradient(900px 520px at 95% -12%, rgba(60,196,168,.14), transparent 60%), #f3f7f5;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f3f7f5; --surface:#ffffff; --surface-2:#eaf2ef; --line:#dce7e3;
+  --text:#0f2226; --muted:#56716c; --shadow:0 10px 28px rgba(15,34,38,.08);
+  --bodybg:radial-gradient(900px 520px at 95% -12%, rgba(60,196,168,.14), transparent 60%), #f3f7f5;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#071214; --surface:#0e1d21; --surface-2:#152a30; --line:rgba(170,230,215,.09);
+  --text:#eefaf6; --muted:#8fb8b0; --shadow:0 12px 34px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04);
+  --bodybg:radial-gradient(900px 520px at 95% -12%, rgba(60,196,168,.18), transparent 60%), radial-gradient(760px 520px at -12% 35%, rgba(242,180,90,.09), transparent 60%), #071214;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--text);line-height:1.6;min-height:100vh;background:var(--bodybg);background-attachment:fixed}
+.app{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(124px + env(safe-area-inset-bottom,0px))}
+
+/* masthead */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;flex:0 0 auto;border-radius:15px;overflow:hidden;box-shadow:0 8px 22px rgba(20,120,110,.35),0 0 0 1px rgba(255,255,255,.25) inset}
+.logo svg{width:46px;height:46px;display:block}
+.brand h1{margin:0;font-family:var(--serif,'Noto Serif Bengali',serif);font-size:20px;font-weight:700;letter-spacing:.2px}
+.brand small{display:block;color:var(--muted);font-size:12px;letter-spacing:.2px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent);padding:6px 11px;border-radius:999px}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.iconbtn{width:40px;height:40px;border-radius:13px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:16px;box-shadow:var(--shadow)}
+
+/* screens */
+.screen{display:none}
+.screen.active{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;padding:22px 22px 20px;border-radius:24px;background:var(--grad);color:var(--ink-on-grad);margin-bottom:18px;box-shadow:0 16px 40px rgba(20,120,110,.35)}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.14)}
+.hero h2{margin:0 0 4px;font-size:21px;position:relative;z-index:1}
+.hero p{margin:0;font-size:14px;opacity:.85;position:relative;z-index:1}
+.title{font-size:16px;font-weight:600;margin:22px 2px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.title small{color:var(--muted);font-weight:400;font-size:12px}
+
+/* search */
+.search{position:relative;margin-bottom:12px}
+.search input{width:100%;padding:15px 16px 15px 46px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:16px;outline:none;box-shadow:var(--shadow)}
+.search input::placeholder{color:var(--muted)}
+.search input:focus{border-color:var(--teal);box-shadow:0 0 0 4px color-mix(in srgb,var(--teal) 18%,transparent)}
+.search svg{position:absolute;left:17px;top:50%;transform:translateY(-50%);color:var(--muted)}
+
+/* emergency cards */
+.grid{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media (min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+.card .ico{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:var(--surface-2);font-size:21px;margin-bottom:4px}
+.card h3{margin:0;font-size:15px;font-weight:600}
+.card p{margin:0;color:var(--muted);font-size:13px}
+.call{margin-top:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border-radius:13px;background:var(--grad);color:var(--ink-on-grad);font-weight:700;text-decoration:none;font-size:15px}
+.hot{background:linear-gradient(150deg,color-mix(in srgb,var(--danger) 16%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--danger) 34%,transparent)}
+.hot .ico{background:color-mix(in srgb,var(--danger) 18%,transparent)}
+.hot .call{background:var(--danger);color:#fff}
+
+/* rows */
+.row{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:15px 16px;display:flex;gap:13px;align-items:flex-start;margin-bottom:10px;box-shadow:var(--shadow)}
+.dot{width:40px;height:40px;border-radius:14px;flex:0 0 auto;display:grid;place-items:center;font-size:18px;background:var(--surface-2)}
+.row h4{margin:0 0 2px;font-size:15px;font-weight:600}
+.row p{margin:0;color:var(--muted);font-size:13px}
+.badge{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;margin-bottom:5px;font-weight:600}
+.b-info{background:color-mix(in srgb,var(--info) 16%,transparent);color:var(--info)}
+.b-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.b-warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.time{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+.empty{color:var(--muted);text-align:center;padding:30px 20px;border:1px dashed var(--line);border-radius:20px;font-size:14px}
+.note{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.7}
+.report{display:grid;gap:9px}
+.report button{width:100%;padding:14px 15px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:15px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:11px;box-shadow:var(--shadow)}
+.hidden{display:none!important}
+
+/* bottom dock */
+nav.bottom{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+  width:min(calc(100% - 26px),560px);display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;
+  background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
+  border:1px solid var(--line);border-radius:24px;box-shadow:0 18px 40px rgba(0,0,0,.35);z-index:20
+}
+nav.bottom button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;cursor:pointer;border-radius:18px;transition:background .25s,color .25s}
+nav.bottom svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.bottom button[aria-selected="true"]{background:var(--surface-2);color:var(--text)}
+nav.bottom button[aria-selected="true"] svg{color:var(--teal)}
+nav.bottom button[data-go="emergency"][aria-selected="true"] svg{color:var(--danger)}
+@media (max-width:360px){nav.bottom button{font-size:10px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 46 46">
+          <defs>
+            <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1fa58f"/>
+              <stop offset="1" stop-color="#0d4f63"/>
+            </linearGradient>
+            <linearGradient id="hillG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#e8fff6"/>
+              <stop offset="1" stop-color="#8fe0c4"/>
+            </linearGradient>
+          </defs>
+          <rect width="46" height="46" rx="15" fill="url(#bgG)"/>
+          <circle cx="33.5" cy="13" r="4.6" fill="#ffd58a" opacity=".95"/>
+          <circle cx="33.5" cy="13" r="7.4" fill="#ffd58a" opacity=".18"/>
+          <path d="M3 31 L14 15 L20 24 L24 19 L43 31 Z" fill="#2c8f7d"/>
+          <path d="M14 15 L18.6 21.4 L16.4 21.8 L14 25.2 L11.6 21.8 L9.4 21.4 Z" fill="url(#hillG)"/>
+          <path d="M24 19 L27.5 23.6 L25.2 23.9 L24 25.6 L22.8 23.9 L20.5 23.6 Z" fill="#e8fff6" opacity=".75"/>
+          <path d="M0 32.5 q5.75 -3.2 11.5 0 t11.5 0 t11.5 0 t11.5 0" stroke="#bff2e3" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M0 37 q5.75 -3.2 11.5 0 t11.5 0 t11.5 0 t11.5 0" stroke="#7fd3ea" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/>
+          <path d="M0 41.5 q5.75 -3.2 11.5 0 t11.5 0 t11.5 0 t11.5 0" stroke="#4aa9d6" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".7"/>
+        </svg>
+      </div>
+      <div><h1>উপজেলা-লাইভ</h1><small>সীতাকুণ্ড · কমিউনিটি রাডার</small></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="pill"><i></i><span id="clock">লাইভ</span></span>
+      <button class="iconbtn" id="themeBtn" aria-label="থিম বদলান">◐</button>
+    </div>
+  </header>
+
+  <div class="screen active" id="s-emergency">
+    <div class="hero">
+      <h2>বিপদে আগে কল করুন</h2>
+      <p>জরুরি সেবার নম্বর এক ট্যাপেই কল হবে।</p>
+    </div>
+    <div class="grid" id="emergency"></div>
+    <p class="note">গুরুত্বপূর্ণ: এখানের তথ্য কমিউনিটি ও স্থানীয় সূত্র থেকে। জরুরি অবস্থায় প্রথমে ৯৯৯ বা সংশ্লিষ্ট কর্তৃপক্ষকে কল করুন।</p>
+  </div>
+
+  <div class="screen" id="s-utility">
+    <div class="title">ইউটিলিটি স্ট্যাটাস <small>কমিউনিটি রিপোর্ট অনুযায়ী</small></div>
+    <div id="utility"></div>
+    <div class="title">সমস্যা জানান</div>
+    <div class="report">
+      <button type="button">⚡ বিদ্যুৎ বিভ্রাট জানান</button>
+      <button type="button">💧 পানির সমস্যা জানান</button>
+      <button type="button">📶 নেটওয়ার্ক সমস্যা জানান</button>
+    </div>
+    <p class="note">রিপোর্ট পাঠানোর ব্যবস্থা শীঘ্রই যোগ হবে।</p>
+  </div>
+
+  <div class="screen" id="s-event">
+    <div class="title">আজকের ইভেন্ট <small>ওয়াজ, মেলা, রক্তদান, ক্যাম্প</small></div>
+    <div id="event"></div>
+  </div>
+
+  <div class="screen" id="s-lost">
+    <div class="title">হারানো-প্রাপ্তি <small>কাগজপত্র, মানুষ, পশু</small></div>
+    <div id="lost"></div>
+  </div>
+
+  <div class="screen" id="s-search">
+    <div class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="খুঁজুন: বিদ্যুৎ, ফায়ার, রক্তদান, হারানো…" autocomplete="off">
+    </div>
+    <div class="title">ফলাফল</div>
+    <div id="results"></div>
+  </div>
+
+</div>
+
+<nav class="bottom" role="tablist" aria-label="মেনু">
+  <button role="tab" data-go="emergency" aria-selected="true">
+    <svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+    <span>৯৯৯</span>
+  </button>
+  <button role="tab" data-go="utility" aria-selected="false">
+    <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    <span>ইউটিলিটি</span>
+  </button>
+  <button role="tab" data-go="event" aria-selected="false">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    <span>ইভেন্ট</span>
+  </button>
+  <button role="tab" data-go="lost" aria-selected="false">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/><path d="M8 11h6"/></svg>
+    <span>হারানো</span>
+  </button>
+  <button role="tab" data-go="search" aria-selected="false">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+    <span>সব</span>
+  </button>
+</nav>
+
+<script>
+/* ===== ডেটা: এখানে সরাসরি আপডেট করুন ===== */
+const DATA = {
+  emergency: [
+    { name:"জাতীয় জরুরি সেবা", desc:"পুলিশ, ফায়ার, অ্যাম্বুলেন্স", num:"999", icon:"🆘", hot:true },
+    { name:"ফায়ার সার্ভিস", desc:"সব ধরনের অগ্নি-সহায়তা", num:"16163", icon:"🔥", hot:true },
+    /* যোগ করুন: থানা, কুমিরা ফায়ার স্টেশন, বিদ্যুৎ অফিস, উপজেলা স্বাস্থ্য কমপ্লেক্স */
+  ],
+  utility: [
+    { title:"বিদ্যুৎ", badge:"তথ্য দরকার", cls:"b-info", icon:"⚡", desc:"ট্রান্সফরমার ও লাইন ট্রিপের রিপোর্ট এখানে আসবে।", time:"—" },
+    { title:"পানি সরবরাহ", badge:"তথ্য দরকার", cls:"b-info", icon:"💧", desc:"লাইন মেরামত ও সরবরাহ বিঘ্নের আপডেট।", time:"—" },
+    { title:"ব্রডব্যান্ড / মোবাইল", badge:"তথ্য দরকার", cls:"b-info", icon:"📶", desc:"নেটওয়ার্ক সমস্যার এলাকাভিত্তিক রিপোর্ট।", time:"—" },
+  ],
+  events: [
+    /* উদাহরণ: { title:"রক্তদান কর্মসূচি", place:"উপজেলা স্বাস্থ্য কমপ্লেক্স", time:"সকাল ১০টা", icon:"🩸" } */
+  ],
+  lost: [
+    /* উদাহরণ: { title:"হারানো: জাতীয় পরিচয়পত্র", desc:"নাম ..., এলাকা ...", contact:"...", found:false, icon:"🪪" } */
+  ]
+};
+
+/* ===== রেন্ডার ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const empty = t => `<div class="empty">${t}</div>`;
+
+function renderEmergency(){
+  $("#emergency").innerHTML = DATA.emergency.length ? DATA.emergency.map(x => `
+    <div class="card ${x.hot?'hot':''}">
+      <div class="ico">${x.icon}</div>
+      <h3>${esc(x.name)}</h3>
+      <p>${esc(x.desc)}</p>
+      <a class="call" href="tel:${esc(x.num)}">📞 ${esc(x.num)}</a>
+    </div>`).join("") : empty("কোনো হটলাইন পাওয়া যায়নি");
+}
+function renderUtility(){
+  $("#utility").innerHTML = DATA.utility.length ? DATA.utility.map(x => `
+    <div class="row">
+      <div class="dot">${x.icon}</div>
+      <div style="flex:1"><span class="badge ${x.cls}">${esc(x.badge)}</span><h4>${esc(x.title)}</h4><p>${esc(x.desc)}</p></div>
+      <span class="time">${esc(x.time)}</span>
+    </div>`).join("") : empty("এই বিভাগে কোনো আপডেট নেই");
+}
+function renderEvents(){
+  $("#event").innerHTML = DATA.events.length ? DATA.events.map(x => `
+    <div class="row">
+      <div class="dot">${x.icon||'📅'}</div>
+      <div style="flex:1"><h4>${esc(x.title)}</h4><p>${esc(x.place)}</p></div>
+      <span class="time">${esc(x.time)}</span>
+    </div>`).join("") : empty("আজ কোনো ইভেন্ট যোগ হয়নি");
+}
+function renderLost(){
+  $("#lost").innerHTML = DATA.lost.length ? DATA.lost.map(x => `
+    <div class="row">
+      <div class="dot">${x.icon||'🔎'}</div>
+      <div style="flex:1"><span class="badge ${x.found?'b-ok':'b-warn'}">${x.found?'প্রাপ্তি':'হারানো'}</span><h4>${esc(x.title)}</h4><p>${esc(x.desc)}</p></div>
+      <span class="time">${esc(x.contact||'')}</span>
+    </div>`).join("") : empty("এখনো কোনো হারানো-প্রাপ্তি বিজ্ঞপ্তি নেই");
+}
+function renderSearch(){
+  const q = $("#q").value.trim().toLowerCase();
+  const box = $("#results");
+  if(!q){ box.innerHTML = empty("কিছু লিখে খুঁজুন"); return; }
+  const hits = [
+    ...DATA.emergency.filter(x => (x.name+x.desc+x.num).toLowerCase().includes(q)).map(x => ({go:"emergency", t:x.name, d:x.desc})),
+    ...DATA.utility.filter(x => (x.title+x.desc).toLowerCase().includes(q)).map(x => ({go:"utility", t:x.title, d:x.desc})),
+    ...DATA.events.filter(x => (x.title+x.place).toLowerCase().includes(q)).map(x => ({go:"event", t:x.title, d:x.place})),
+    ...DATA.lost.filter(x => (x.title+x.desc).toLowerCase().includes(q)).map(x => ({go:"lost", t:x.title, d:x.desc})),
+  ];
+  box.innerHTML = hits.length ? hits.map(h => `
+    <div class="row" style="cursor:pointer" data-jump="${h.go}">
+      <div style="flex:1"><h4>${esc(h.t)}</h4><p>${esc(h.d)}</p></div>
+    </div>`).join("") : empty("কোনো ফল পাওয়া যায়নি");
+}
+function renderAll(){ renderEmergency(); renderUtility(); renderEvents(); renderLost(); renderSearch(); }
+
+/* ===== নেভিগেশন ===== */
+function go(name){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === "s-"+name));
+  document.querySelectorAll("nav.bottom button").forEach(b => b.setAttribute("aria-selected", b.dataset.go === name));
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+document.querySelectorAll("nav.bottom button").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+document.addEventListener("click", e => { const j = e.target.closest("[data-jump]"); if(j) go(j.dataset.jump); });
+$("#q").addEventListener("input", renderSearch);
+
+/* ===== থিম ও ঘড়ি ===== */
+$("#themeBtn").addEventListener("click", () => {
+  const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
+  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+});
+function tick(){ $("#clock").textContent = new Date().toLocaleTimeString("bn-BD",{hour:"2-digit",minute:"2-digit"}); }
+tick(); setInterval(tick, 30000);
+
+renderAll();
+</script>
+</body>
+</html>
