@@ -382,8 +382,6 @@ html[lang="bn"] #home,html[lang="bn"] #home *,html[lang="bn"] #gate,html[lang="b
 /* send button: arrow sits in the middle of the circle */
 .inputpill .send-btn{display:flex;align-items:center;justify-content:center;padding:0;line-height:0}
 .inputpill .send-btn svg{display:block;width:20px;height:20px;margin:0;transform:translateX(2px)}
-/* long chats: only lay out the messages that are on screen */
-.log.messages > *{content-visibility:auto;contain-intrinsic-size:auto 56px}
 .msg.them.bot::before{content:"AI Bot";display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231FB581'/%3E%3Cpath d='M96 300 L210 128 L324 300 Z' fill='%2306130E'/%3E%3Cpath d='M236 300 L306 200 L376 300 Z' fill='%230B1714'/%3E%3Ccircle cx='210' cy='108' r='14' fill='%23FF5A5F'/%3E%3Cpath d='M60 352 Q106 332 152 352 T244 352 T336 352 T428 352 T468 352' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3Cpath d='M90 398 Q126 382 162 398 T234 398 T306 398 T378 398 T430 398' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -526,9 +524,9 @@ let replyTarget = null;
 let lastTyping = 0;
 let typingReset = null;
 // AI bot (only when nobody real is found; always labeled)
-const BOT_WAIT_MS = 12000;   // how long to search before the bot joins
+const BOT_WAIT_MS = 8000;    // how long to search before the bot joins
 const BOT_API = true;        // try the Worker /bot route first, then local replies
-let botActive = false, botTimer = null, botGen = 0, botHistory = [], botApiOk = true;
+let botActive = false, botTimer = null, botGen = 0, botHistory = [], botApiOk = true, botErr = "";
 
 // ---------- Language (Bangla by default, English on request) ----------
 const T = {
@@ -877,6 +875,7 @@ function addLine(text, cls, opts) {
   $("log").appendChild(d);
   while ($("log").children.length > 200) $("log").removeChild($("log").firstChild);
   $("log").scrollTop = $("log").scrollHeight;
+  requestAnimationFrame(() => { $("log").scrollTop = $("log").scrollHeight; });
   return d;
 }
 const sys = t => addLine(t, "sys");
@@ -1189,28 +1188,48 @@ function sendToBot(text) {
 async function getBotReply(text) {
   if (BOT_API && botApiOk) {
     try {
+      const lastU = botHistory.length ? botHistory[botHistory.length - 1].content : text;
+      const L = botLang(lastU);
+      const tag = L === "bn" ? "[reply in Bangla script]" : L === "bl" ? "[reply in Banglish: Bangla written in English letters]" : "[reply in English]";
+      const shots = [
+        { role: "user", content: "[reply in Banglish: Bangla written in English letters] Kmn aco" },
+        { role: "assistant", content: "Ami bhalo achi, tumi kemon acho? 😊" },
+        { role: "user", content: "[reply in Banglish: Bangla written in English letters] ki koro" },
+        { role: "assistant", content: "Tomar sathe gap korchi 😄 Tumi ki korcho?" }
+      ];
+      const hist = botHistory.slice(-8).map(m => ({ role: m.role, content: m.content }));
+      while (hist.length && hist[0].role === "assistant") hist.shift();
+      for (let i = hist.length - 1; i >= 0; i--) { if (hist[i].role === "user") { hist[i].content = tag + " " + hist[i].content; break; } }
+      const toSend = shots.concat(hist);
       const ctl = new AbortController();
       const to = setTimeout(() => ctl.abort(), 9000);
       const r = await fetch(HTTP_BASE + "/bot", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token: token, messages: botHistory.slice(-12) }),
+        body: JSON.stringify({ token: token, messages: toSend }),
         signal: ctl.signal
       });
       clearTimeout(to);
-      if (!r.ok) throw new Error("bot " + r.status);
+      if (!r.ok) { let tx = ""; try { tx = (await r.text()).slice(0, 120); } catch (_) {} throw new Error("HTTP " + r.status + " " + tx); }
       const j = await r.json();
       if (j && j.reply) return String(j.reply).slice(0, 300);
       throw new Error("empty");
-    } catch (e) { botApiOk = false; }
+    } catch (e) {
+      botApiOk = false;
+      botErr = String((e && e.message) || e);
+      if (/botdebug/.test(location.search)) sys("DEBUG: " + botErr);
+    }
   }
   return localBotReply(text);
 }
 // simple offline replies, used if the Worker /bot route is not set up or fails
 function botLang(s) {
   if (/[\u0980-\u09FF]/.test(s)) return "bn";
-  if (/\b(ami|tumi|apni|kemon|acho|achho|ki|koro|kor|kothay|naam|nam|bhalo|valo|hya|ache|nai|kotha|bolo|keno|kintu|ektu|dhonnobad|oi|ei|khobor|korcho|korchi)\b/i.test(s)) return "bl";
-  return "en";
+  const en = (s.match(/\b(the|is|are|am|you|your|what|whats|how|why|who|when|where|hello|hi|hey|please|thanks|thank|my|me|do|does|did|can|will|would|good|great|nice|yes|no|okay|lol|really|tell|about|like|love|want|know|think)\b/gi) || []).length;
+  const bl = (s.match(/\b(ami|amr|amk|tumi|tmi|tmr|tomar|apni|kemon|kmn|acho|aco|achho|ki|kicu|kichu|nh|koro|kor|korcho|korchi|kothay|naam|nam|bhalo|valo|vlo|hya|hy|ache|nai|kotha|bolo|bol|keno|kno|kintu|ektu|dhonnobad|oi|ei|khobor|thik|accha|acha|na|ha|hoy|hobe|jani|jano|dekho|ashi|jabo|khaiso)\b/gi) || []).length;
+  if (bl > 0 && bl >= en) return "bl";
+  if (en > 0) return "en";
+  return "bl";   // short or unclear Latin text: assume Banglish
 }
 function localBotReply(text) {
   const L = botLang(text);
@@ -1222,6 +1241,7 @@ function localBotReply(text) {
     how:   { bn: ["ভালো আছি, আপনি?", "আছি ভালোই। আপনার দিন কেমন যাচ্ছে?"], bl: ["Bhalo achi, tumi?", "Ache bhalo. Tomar din kemon jacche?"], en: ["Doing good, you?", "Pretty good! How's your day going?"] },
     name:  { bn: ["আমার কোনো নাম নেই, আমি একটা বট 🙂 আপনার কী নামে ডাকব?"], bl: ["Amar kono nam nai, ami bot 🙂 Tomake ki bole dakbo?"], en: ["I don't have a name, I'm a bot 🙂 What should I call you?"] },
     where: { bn: ["আমি তো বট, কোথাও থাকি না 😄 আপনি কোথায় থাকেন?"], bl: ["Ami to bot, kothao thaki na 😄 Tumi kothay thako?"], en: ["I'm a bot, I don't live anywhere 😄 Where are you from?"] },
+    lang:  { bn: ["ঠিক আছে, বাংলাতেই বলি। কী নিয়ে কথা বলবেন?"], bl: ["Thik ache, Bangla/Banglish e boli. Ki niye kotha bolbe?"], en: ["Sure, I can chat in Bangla too. What do you want to talk about?"] },
     thanks:{ bn: ["স্বাগতম!"], bl: ["Welcome!"], en: ["You're welcome!"] },
     any:   { bn: ["হুম, বুঝলাম। আরেকটু বলুন?", "তাই নাকি? তারপর কী হলো?", "ইন্টারেস্টিং! আপনার কী মনে হয়?", "আচ্ছা। আপনার প্রিয় কী বলুন তো, গান নাকি সিনেমা?"],
              bl: ["Hmm, bujhlam. Aro ektu bolo?", "Tai naki? Tarpor ki holo?", "Interesting! Tomar ki mone hoy?", "Acha. Tomar priyo ki bolo to, gaan naki movie?"],
@@ -1230,10 +1250,11 @@ function localBotReply(text) {
   let k = "any";
   if (/\bbot\b|\bai\b|robot|real|human|manush|মানুষ|বট|এআই/i.test(text)) k = "bot";
   else if (/^\s*(hi+|hello+|hey+|hlw|hola|salam|assalamu|হাই|হ্যালো|সালাম|আসসালামু)/i.test(text)) k = "greet";
-  else if (/kemon|how are|how r u|কেমন|khobor|খবর/i.test(text)) k = "how";
+  else if (/kemon|kmn|kmne|how are|how r u|কেমন|khobor|খবর/i.test(text)) k = "how";
   else if (/\bnaam\b|\bnam\b|\bname\b|নাম/i.test(text)) k = "name";
   else if (/kothay|where|কোথায়|কোথা/i.test(text)) k = "where";
   else if (/thank|thanks|dhonnobad|ধন্যবাদ/i.test(text)) k = "thanks";
+  else if (/bangla|bengali|banglish|বাংলা/i.test(text)) k = "lang";
   const arr = pool[k][L] || pool[k].en;
   return arr[Math.floor(Math.random() * arr.length)];
 }
@@ -1348,8 +1369,11 @@ if (WS_BASE.includes("<subdomain>")) {
     var vv = window.visualViewport;
     var h = vv ? vv.height : window.innerHeight;
     var top = vv ? vv.offsetTop : 0;
+    var lg = document.getElementById('log');
+    var near = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 140;
     app.style.top = top + 'px';
     app.style.height = h + 'px';
+    if (near) lg.scrollTop = lg.scrollHeight;
   }
   if (window.visualViewport) {
     visualViewport.addEventListener('resize', fit);
