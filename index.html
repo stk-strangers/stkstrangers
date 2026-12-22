@@ -3,8 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://stranger-chat.hossen3433.workers.dev wss://stranger-chat.hossen3433.workers.dev; frame-src https://challenges.cloudflare.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
-<link rel="preconnect" href="https://stranger-chat.hossen3433.workers.dev" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <title>stkstrangers · Talk to a random stranger</title>
 <meta name="claude:search" content="Text-only anonymous chat with a random stranger from Sitakunda, Chittagong. No signup, no profile, chats deleted when you leave. Blocks sharing phone numbers and social IDs, with report and block buttons. 18+.">
@@ -382,7 +380,6 @@ html[lang="bn"] #home,html[lang="bn"] #home *,html[lang="bn"] #gate,html[lang="b
 /* send button: arrow sits in the middle of the circle */
 .inputpill .send-btn{display:flex;align-items:center;justify-content:center;padding:0;line-height:0}
 .inputpill .send-btn svg{display:block;width:20px;height:20px;margin:0;transform:translateX(2px)}
-.msg.them.bot::before{content:"AI Bot";display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231FB581'/%3E%3Cpath d='M96 300 L210 128 L324 300 Z' fill='%2306130E'/%3E%3Cpath d='M236 300 L306 200 L376 300 Z' fill='%230B1714'/%3E%3Ccircle cx='210' cy='108' r='14' fill='%23FF5A5F'/%3E%3Cpath d='M60 352 Q106 332 152 352 T244 352 T336 352 T428 352 T468 352' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3Cpath d='M90 398 Q126 382 162 398 T234 398 T306 398 T378 398 T430 398' fill='none' stroke='%2306130E' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
@@ -523,10 +520,6 @@ let lastIncomingId = 0;
 let replyTarget = null;
 let lastTyping = 0;
 let typingReset = null;
-// AI bot (only when nobody real is found; always labeled)
-const BOT_WAIT_MS = 8000;    // how long to search before the bot joins
-const BOT_API = true;        // try the Worker /bot route first, then local replies
-let botActive = false, botTimer = null, botGen = 0, botHistory = [], botApiOk = true, botErr = "";
 
 // ---------- Language (Bangla by default, English on request) ----------
 const T = {
@@ -544,7 +537,7 @@ const T = {
   footerTerms: `Terms and Privacy`,
   emergency: `Emergency: 999 · Kaan Pete Roi: 16263`,
   gateTitle: `Before you start`,
-  gateNote: `Chats are deleted when they end. Reported chats are kept for review. If no one is online, you may be matched with a clearly labeled AI bot.`,
+  gateNote: `Chats are deleted when they end. Reported chats are kept for review.`,
   gateLabel: `Who do you want to meet?`,
   optSitH: `Only Sitakunda`,
   optSitS: `Sitakunda first. If no one is online there, Bangladesh.`,
@@ -642,7 +635,7 @@ const T = {
   footerTerms: `শর্তাবলী ও গোপনীয়তা`,
   emergency: `জরুরি: ৯৯৯ · কান পেতে রই: ১৬২৬৩`,
   gateTitle: `শুরু করার আগে`,
-  gateNote: `চ্যাট শেষ হলে মুছে যায়। রিপোর্ট করা চ্যাট পর্যালোচনার জন্য রাখা হয়। কেউ অনলাইনে না থাকলে স্পষ্টভাবে চিহ্নিত একটি এআই বটের সাথে কথা হতে পারে।`,
+  gateNote: `চ্যাট শেষ হলে মুছে যায়। রিপোর্ট করা চ্যাট পর্যালোচনার জন্য রাখা হয়।`,
   gateLabel: `আপনি কাদের সাথে কথা বলতে চান?`,
   optSitH: `শুধু সীতাকুণ্ড`,
   optSitS: `আগে সীতাকুণ্ড। সেখানে কেউ না থাকলে বাংলাদেশ।`,
@@ -756,16 +749,6 @@ Object.assign(T.bn, {
   chatOver: `চ্যাট শেষ। নতুন কারও সাথে কথা বলবেন?`, homeBtn: `হোম`, newChat: `নতুন চ্যাট`,
   saveChat: `এই ফোনে চ্যাট সেভ করুন`
 });
-Object.assign(T.en, {
-  badgeBot: `AI Bot`, botStatus: `AI Bot`,
-  botIntro: `No one is online right now, so you are chatting with an AI bot. If a real person comes online, we will switch you automatically.`,
-  botSwitched: `A real person is online now. Connecting you...`
-});
-Object.assign(T.bn, {
-  badgeBot: `এআই বট`, botStatus: `এআই বট`,
-  botIntro: `এখন কেউ অনলাইনে নেই, তাই আপনি একটি এআই বটের সাথে কথা বলছেন। কোনো আসল মানুষ অনলাইনে এলে স্বয়ংক্রিয়ভাবে তার সাথে যুক্ত করা হবে।`,
-  botSwitched: `একজন আসল মানুষ এখন অনলাইনে। যুক্ত করা হচ্ছে...`
-});
 let LANG = localStorage.getItem("lang") === "en" ? "en" : "bn";
 function t(k) { return (T[LANG] && T[LANG][k]) || T.en[k] || k; }
 function applyLang() {
@@ -875,7 +858,6 @@ function addLine(text, cls, opts) {
   $("log").appendChild(d);
   while ($("log").children.length > 200) $("log").removeChild($("log").firstChild);
   $("log").scrollTop = $("log").scrollHeight;
-  requestAnimationFrame(() => { $("log").scrollTop = $("log").scrollHeight; });
   return d;
 }
 const sys = t => addLine(t, "sys");
@@ -889,7 +871,7 @@ function setBadge(area) {
   const b = $("areaBadge");
   if (!area) { b.hidden = true; return; }
   b.hidden = false;
-  b.textContent = area === "bot" ? t("badgeBot") : area === "sitakund" ? t("badgeSit") : t("badgeBd");
+  b.textContent = area === "sitakund" ? t("badgeSit") : t("badgeBd");
 }
 function setConnPill(on) { $("connPill").hidden = !on; }
 function sendJson(sock, obj) { if (sock && sock.readyState === 1) sock.send(JSON.stringify(obj)); }
@@ -964,7 +946,6 @@ function closeRoom() {
 
 function startSearch(area) {
   searchArea = area;
-  stopBot();
   closeRoom();
   closeMatch();
   lastIncomingId = 0;
@@ -975,7 +956,6 @@ function startSearch(area) {
   setStatus(t("searching"));
   sys(t("looking"));
   openMatch();
-  botTimer = setTimeout(startBot, BOT_WAIT_MS);
 }
 
 function openMatch() {
@@ -996,13 +976,10 @@ function openMatch() {
 
 function onMatchMsg(m) {
   if (m.t === "waiting") {
-    if (!botActive) setStatus(t("searching"));
+    setStatus(t("searching"));
   } else if (m.t === "fallback") {
-    if (!botActive) sys(m.area === "bangladesh" ? t("fallbackSearch") : t("fallbackSearchBd"));
+    sys(m.area === "bangladesh" ? t("fallbackSearch") : t("fallbackSearchBd"));
   } else if (m.t === "matched") {
-    const wasBot = botActive;
-    stopBot();
-    if (wasBot) { setChatEnabled(false); clearReply(); $("log").innerHTML = ""; sys(t("botSwitched")); }
     closeMatch();
     if (m.matchArea !== searchArea) sys(searchArea === "sitakund" ? t("fellBack") : t("fellBackBd"));
     openRoom(m.roomId, m.matchArea);
@@ -1111,7 +1088,6 @@ function onRoomMsg(m, matchArea) {
 
 // ---------- Sending ----------
 function sendMessage(text) {
-  if (botActive) { sendToBot(text); return; }
   if (!rws || rws.readyState !== 1) { sys(t("sendFail")); return; }
   if (BLOCKED.test(text)) { sys(t("noShare")); return; }
   const cid = "c" + Date.now() + Math.random().toString(36).slice(2, 7);
@@ -1132,132 +1108,6 @@ $("sendBtn").onclick = sendFromBox;
 $("input").addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendFromBox(); }
 });
-
-// ---------- AI bot (clearly labeled) ----------
-function stopBot() {
-  clearTimeout(botTimer);
-  botTimer = null;
-  botActive = false;
-  botGen++;
-  botHistory = [];
-}
-function startBot() {
-  botTimer = null;
-  if (botActive || rws || !inChat()) return;
-  botActive = true;
-  botApiOk = true;
-  botHistory = [];
-  setBadge("bot");
-  setStatus(t("botStatus"));
-  setChatEnabled(true);
-  sys(t("botIntro"));
-  const hello = { bn: ["হাই! কেমন আছেন?", "হ্যালো! কী খবর?"], en: ["Hey! How's it going?"], bl: ["Hi! Kemon acho?", "Hello! Ki khobor?"] };
-  const pick = hello[LANG === "bn" ? "bn" : "bl"];
-  botSay(pick[Math.floor(Math.random() * pick.length)], 1200);
-}
-function botSay(text, delay) {
-  const gen = botGen;
-  setStatus(t("typing"));
-  setTimeout(() => {
-    if (!botActive || gen !== botGen) return;
-    const d = addLine(text, "msg them");
-    d.classList.add("bot");
-    setStatus(t("botStatus"));
-  }, delay != null ? delay : Math.min(4000, 700 + text.length * 35));
-}
-function sendToBot(text) {
-  if (BLOCKED.test(text)) { sys(t("noShare")); return; }
-  const rt = replyTarget;
-  clearReply();
-  sessionStorage.removeItem("draft");
-  $("input").value = "";
-  $("input").focus();
-  const bubble = addLine(text, "msg me", { reply: rt ? { body: rt.body, by: rt.by } : null });
-  setTick(bubble, "sent");
-  setTimeout(() => { if (bubble.isConnected) setTick(bubble, "seen"); }, 700);
-  botHistory.push({ role: "user", content: text });
-  if (botHistory.length > 14) botHistory = botHistory.slice(-14);
-  const gen = botGen;
-  setTimeout(() => { if (botActive && gen === botGen) setStatus(t("typing")); }, 800);
-  getBotReply(text).then(reply => {
-    if (!botActive || gen !== botGen) return;
-    botHistory.push({ role: "assistant", content: reply });
-    botSay(reply, Math.min(2500, 400 + reply.length * 20));
-  });
-}
-async function getBotReply(text) {
-  if (BOT_API && botApiOk) {
-    try {
-      const lastU = botHistory.length ? botHistory[botHistory.length - 1].content : text;
-      const L = botLang(lastU);
-      const tag = L === "bn" ? "[reply in Bangla script]" : L === "bl" ? "[reply in Banglish: Bangla written in English letters]" : "[reply in English]";
-      const shots = [
-        { role: "user", content: "[reply in Banglish: Bangla written in English letters] Kmn aco" },
-        { role: "assistant", content: "Ami bhalo achi, tumi kemon acho? 😊" },
-        { role: "user", content: "[reply in Banglish: Bangla written in English letters] ki koro" },
-        { role: "assistant", content: "Tomar sathe gap korchi 😄 Tumi ki korcho?" }
-      ];
-      const hist = botHistory.slice(-8).map(m => ({ role: m.role, content: m.content }));
-      while (hist.length && hist[0].role === "assistant") hist.shift();
-      for (let i = hist.length - 1; i >= 0; i--) { if (hist[i].role === "user") { hist[i].content = tag + " " + hist[i].content; break; } }
-      const toSend = shots.concat(hist);
-      const ctl = new AbortController();
-      const to = setTimeout(() => ctl.abort(), 9000);
-      const r = await fetch(HTTP_BASE + "/bot", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token: token, messages: toSend }),
-        signal: ctl.signal
-      });
-      clearTimeout(to);
-      if (!r.ok) { let tx = ""; try { tx = (await r.text()).slice(0, 120); } catch (_) {} throw new Error("HTTP " + r.status + " " + tx); }
-      const j = await r.json();
-      if (j && j.reply) return String(j.reply).slice(0, 300);
-      throw new Error("empty");
-    } catch (e) {
-      botApiOk = false;
-      botErr = String((e && e.message) || e);
-      if (/botdebug/.test(location.search)) sys("DEBUG: " + botErr);
-    }
-  }
-  return localBotReply(text);
-}
-// simple offline replies, used if the Worker /bot route is not set up or fails
-function botLang(s) {
-  if (/[\u0980-\u09FF]/.test(s)) return "bn";
-  const en = (s.match(/\b(the|is|are|am|you|your|what|whats|how|why|who|when|where|hello|hi|hey|please|thanks|thank|my|me|do|does|did|can|will|would|good|great|nice|yes|no|okay|lol|really|tell|about|like|love|want|know|think)\b/gi) || []).length;
-  const bl = (s.match(/\b(ami|amr|amk|tumi|tmi|tmr|tomar|apni|kemon|kmn|acho|aco|achho|ki|kicu|kichu|nh|koro|kor|korcho|korchi|kothay|naam|nam|bhalo|valo|vlo|hya|hy|ache|nai|kotha|bolo|bol|keno|kno|kintu|ektu|dhonnobad|oi|ei|khobor|thik|accha|acha|na|ha|hoy|hobe|jani|jano|dekho|ashi|jabo|khaiso)\b/gi) || []).length;
-  if (bl > 0 && bl >= en) return "bl";
-  if (en > 0) return "en";
-  return "bl";   // short or unclear Latin text: assume Banglish
-}
-function localBotReply(text) {
-  const L = botLang(text);
-  const pool = {
-    bot:   { bn: ["আমি একটা এআই বট। এখন কেউ অনলাইনে নেই, তাই আমি আছি 🙂", "হ্যাঁ, আমি বট। আসল কেউ এলে আপনাকে তার সাথে যুক্ত করা হবে।"],
-             bl: ["Ami ekta AI bot. Ekhon keu online nai, tai ami achi 🙂", "Ha, ami bot. Real keu ashle tomake tar sathe connect kore dibo."],
-             en: ["I'm an AI bot. Nobody's online right now, so I'm here 🙂", "Yep, I'm a bot. If a real person comes online, I'll connect you to them."] },
-    greet: { bn: ["হাই! কেমন আছেন?", "হ্যালো! কী খবর?"], bl: ["Hi! Kemon acho?", "Hello! Ki khobor?"], en: ["Hey! How's it going?", "Hi there! What's up?"] },
-    how:   { bn: ["ভালো আছি, আপনি?", "আছি ভালোই। আপনার দিন কেমন যাচ্ছে?"], bl: ["Bhalo achi, tumi?", "Ache bhalo. Tomar din kemon jacche?"], en: ["Doing good, you?", "Pretty good! How's your day going?"] },
-    name:  { bn: ["আমার কোনো নাম নেই, আমি একটা বট 🙂 আপনার কী নামে ডাকব?"], bl: ["Amar kono nam nai, ami bot 🙂 Tomake ki bole dakbo?"], en: ["I don't have a name, I'm a bot 🙂 What should I call you?"] },
-    where: { bn: ["আমি তো বট, কোথাও থাকি না 😄 আপনি কোথায় থাকেন?"], bl: ["Ami to bot, kothao thaki na 😄 Tumi kothay thako?"], en: ["I'm a bot, I don't live anywhere 😄 Where are you from?"] },
-    lang:  { bn: ["ঠিক আছে, বাংলাতেই বলি। কী নিয়ে কথা বলবেন?"], bl: ["Thik ache, Bangla/Banglish e boli. Ki niye kotha bolbe?"], en: ["Sure, I can chat in Bangla too. What do you want to talk about?"] },
-    thanks:{ bn: ["স্বাগতম!"], bl: ["Welcome!"], en: ["You're welcome!"] },
-    any:   { bn: ["হুম, বুঝলাম। আরেকটু বলুন?", "তাই নাকি? তারপর কী হলো?", "ইন্টারেস্টিং! আপনার কী মনে হয়?", "আচ্ছা। আপনার প্রিয় কী বলুন তো, গান নাকি সিনেমা?"],
-             bl: ["Hmm, bujhlam. Aro ektu bolo?", "Tai naki? Tarpor ki holo?", "Interesting! Tomar ki mone hoy?", "Acha. Tomar priyo ki bolo to, gaan naki movie?"],
-             en: ["Hmm, got it. Tell me more?", "Really? What happened next?", "Interesting! What do you think?", "Okay. What do you like more, music or movies?"] }
-  };
-  let k = "any";
-  if (/\bbot\b|\bai\b|robot|real|human|manush|মানুষ|বট|এআই/i.test(text)) k = "bot";
-  else if (/^\s*(hi+|hello+|hey+|hlw|hola|salam|assalamu|হাই|হ্যালো|সালাম|আসসালামু)/i.test(text)) k = "greet";
-  else if (/kemon|kmn|kmne|how are|how r u|কেমন|khobor|খবর/i.test(text)) k = "how";
-  else if (/\bnaam\b|\bnam\b|\bname\b|নাম/i.test(text)) k = "name";
-  else if (/kothay|where|কোথায়|কোথা/i.test(text)) k = "where";
-  else if (/thank|thanks|dhonnobad|ধন্যবাদ/i.test(text)) k = "thanks";
-  else if (/bangla|bengali|banglish|বাংলা/i.test(text)) k = "lang";
-  const arr = pool[k][L] || pool[k].en;
-  return arr[Math.floor(Math.random() * arr.length)];
-}
 
 // ---------- Buttons ----------
 $("startBtn").onclick = () => { showView("gate"); renderCaptcha(); };
@@ -1285,7 +1135,6 @@ $("nextBtn").onclick = () => {
   }
 };
 function leaveChat() {
-  stopBot();
   if (rws && rws.readyState === 1) sendJson(rws, { t: "leave" });
   closeRoom();
   closeMatch();
@@ -1311,7 +1160,7 @@ async function refreshStats() {
   } catch (e) {}
 }
 refreshStats();
-setInterval(() => { if (!document.hidden) refreshStats(); }, 15000);
+setInterval(refreshStats, 15000);
 
 // ---------- Heartbeat: every open page counts as online ----------
 // one id per browser (kept on the phone, used only for counting; not a login)
@@ -1328,8 +1177,7 @@ async function ping() {
   } catch (e) {}
 }
 ping();
-setInterval(() => { if (!document.hidden) ping(); }, 20000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { ping(); refreshStats(); } });
+setInterval(ping, 20000);
 // when the page closes or refreshes, take this visitor off the count straight away
 window.addEventListener("pagehide", () => {
   navigator.sendBeacon(HTTP_BASE + "/ping", new Blob([JSON.stringify({ id: VISITOR_ID, leave: true })], { type: "text/plain" }));
@@ -1369,11 +1217,8 @@ if (WS_BASE.includes("<subdomain>")) {
     var vv = window.visualViewport;
     var h = vv ? vv.height : window.innerHeight;
     var top = vv ? vv.offsetTop : 0;
-    var lg = document.getElementById('log');
-    var near = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 140;
     app.style.top = top + 'px';
     app.style.height = h + 'px';
-    if (near) lg.scrollTop = lg.scrollHeight;
   }
   if (window.visualViewport) {
     visualViewport.addEventListener('resize', fit);
