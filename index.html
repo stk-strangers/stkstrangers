@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://stranger-chat.hossen3433.workers.dev wss://stranger-chat.hossen3433.workers.dev https://stk-helper.hossen3433.workers.dev; frame-src https://challenges.cloudflare.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://stranger-chat.hossen3433.workers.dev wss://stranger-chat.hossen3433.workers.dev https://white-dream-a0stk-helper.hossen3433.workers.dev; frame-src https://challenges.cloudflare.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
 <title>stkstrangers · Talk to a random stranger</title>
 <meta name="claude:search" content="Text-only anonymous chat with a random stranger from Sitakunda, Chittagong. No signup, no profile, chats deleted when you leave. Blocks sharing phone numbers and social IDs, with report and block buttons. 18+.">
@@ -1354,7 +1354,7 @@ if (WS_BASE.includes("<subdomain>")) {
     var text = (q || '').trim();
     if (!text) return;
     addMsg(text, 'me');
-    fetch('https://stk-helper.hossen3433.workers.dev', {
+    fetch('https://white-dream-a0stk-helper.hossen3433.workers.dev', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ q: text })
